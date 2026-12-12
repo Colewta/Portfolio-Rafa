@@ -56,3 +56,13 @@ export type Project = Prisma.ProjectModel
  * 
  */
 export type ProjectImage = Prisma.ProjectImageModel
+/**
+ * Model AdminUser
+ * 
+ */
+export type AdminUser = Prisma.AdminUserModel
+/**
+ * Model Session
+ * 
+ */
+export type Session = Prisma.SessionModel

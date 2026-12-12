@@ -2,6 +2,7 @@ import type { z } from "zod";
 import { envSchema } from "../schemas/env.schema.js";
 
 export type Config = z.output<typeof envSchema>;
+export type AuthConfig = Config["auth"];
 
 export function parseEnv(input: NodeJS.ProcessEnv): Config {
   const result = envSchema.safeParse(input);

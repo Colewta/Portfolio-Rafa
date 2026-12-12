@@ -28,6 +28,8 @@ export const errorHandler: ErrorRequestHandler<Record<string, string>, ApiError>
   let appError = internalError;
   if (error instanceof AppError) {
     appError = error;
+  } else if (error instanceof URIError && "status" in error && error.status === 400) {
+    appError = new AppError(400, "VALIDATION_ERROR", "O parâmetro da rota é inválido.");
   } else if (error instanceof Error && "type" in error && typeof error.type === "string") {
     appError = parserErrors.get(error.type) ?? internalError;
   }

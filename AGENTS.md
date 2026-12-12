@@ -14,4 +14,11 @@ Portfólio profissional da Rafaela para projetos de arquitetura, urbanismo e int
 - Versione o schema do Prisma e as migrations. Mantenha arquivos do SQLite, o cliente gerado e as configurações locais fora do Git.
 - Configure origens explícitas para CORS e valide as variáveis de ambiente na inicialização. Preserve cabeçalhos sensíveis, parâmetros, corpos e detalhes internos de erros fora dos logs e das respostas.
 - Quando houver listagem pública de projetos, filtre explicitamente pelo status `PUBLISHED`. Trate autenticação, CRUD, uploads e painel administrativo em suas respectivas etapas, conforme o escopo solicitado.
+- Compartilhe o filtro de projetos públicos em consultas, destaques e contagens. Use `PUBLISHED` como critério de visibilidade e trate `publishedAt` como metadado enquanto a API seguir sem agendamento.
+- Selecione campos públicos explicitamente com Prisma. Preserve os envelopes `data`, `data` com `pagination` nas listagens paginadas e `error` com `requestId`. Ordene as listagens e as galerias com desempate determinístico.
+- Use SQLite temporário com as migrations do projeto para cobrir consultas Prisma em testes de integração. Mantenha dados fictícios fora do banco de desenvolvimento.
+- A autenticação administrativa usa Argon2id para senhas e sessões opacas persistidas com hash de token. Use o CLI interativo para provisionar e redefinir senhas. Revogue todas as sessões ao redefinir senha e preserve a verificação de conta ativa.
+- Aplique autenticação, autorização, proteção contra CSRF e validação de entrada a todas as futuras rotas administrativas de escrita. Use `requireAdmin` para a conta ativa e `requireTrustedOrigin` para a origem da escrita. Revogue as sessões na mesma transação quando implementar desativação de conta.
+- Preserve os serializadores de logs que omitem cookies, senhas, tokens, hashes e conteúdo de requisições. Mantenha o cookie HttpOnly e Secure em produção.
+- Antes da produção, revise TLS, MFA, proxy reverso, origens confiáveis, armazenamento persistente, backups e configurações de segurança.
 - Após alterações relevantes no backend, execute `npm run typecheck`, `npm run lint`, `npm test` e `npm run build` a partir de `Backend/`.

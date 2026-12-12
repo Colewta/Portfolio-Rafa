@@ -11,4 +11,6 @@
 export type * from './models/Category.ts'
 export type * from './models/Project.ts'
 export type * from './models/ProjectImage.ts'
+export type * from './models/AdminUser.ts'
+export type * from './models/Session.ts'
 export type * from './commonInputTypes.ts'
