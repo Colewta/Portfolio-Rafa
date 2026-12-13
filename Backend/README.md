@@ -1,6 +1,6 @@
 # Backend do portfólio da Rafaela
 
-API REST para o portfólio de arquitetura, urbanismo e interiores. A API oferece consultas de projetos publicados, categorias e verificação de saúde em `/api/v1`, além de autenticação administrativa.
+API REST para o portfólio de arquitetura, urbanismo e interiores. A API oferece consultas de projetos publicados, categorias e verificação de saúde em `/api/v1`, além de autenticação e gerenciamento de conteúdo administrativo.
 
 A aplicação usa Node.js, TypeScript em modo estrito com ECMAScript Modules, Express, Prisma ORM 7 com SQLite, Zod, Helmet, CORS, Pino e pino-http. O desenvolvimento usa TSX. O ESLint verifica o código e os testes usam Vitest e Supertest.
 
@@ -71,7 +71,7 @@ Backend/
 - `Project` pertence a uma categoria, possui slug único e começa em `DRAFT`. O modelo também aceita `PUBLISHED` e `ARCHIVED`.
 - `ProjectImage` referencia um recurso visual de um projeto. Cada imagem registra URL, texto alternativo, tipo, ordem e indicação de capa, com dimensões e legenda opcionais.
 
-O SQLite garante a unicidade dos slugs e as chaves estrangeiras. Uma categoria com projetos associados tem sua exclusão bloqueada. A exclusão de um projeto remove suas imagens do banco. Os enums do Prisma tipam os valores de status e tipo no cliente e são armazenados como texto no SQLite. A regra de uma única imagem de capa por projeto e a consistência de `publishedAt` pertencem às futuras operações de escrita.
+O SQLite garante a unicidade dos slugs e as chaves estrangeiras. Uma categoria com projetos associados tem sua exclusão bloqueada. A API administrativa só exclui rascunhos sem imagens. Os enums do Prisma tipam os valores de status e tipo no cliente e são armazenados como texto no SQLite. Um índice parcial garante no máximo uma capa por projeto. As rotas de publicação controlam `publishedAt`.
 
 O Git deve incluir as migrations. O cliente gerado, o SQLite local e as configurações locais de ambiente são ignorados.
 
@@ -305,6 +305,133 @@ const logout = await fetch(api + "/logout", { method: "POST", credentials: "incl
 Os limitadores mantêm contadores independentes por IP e pelo identificador normalizado da conta. As janelas são temporárias e os contadores residem em memória. Reiniciar o processo zera os contadores. A configuração é destinada inicialmente a uma instância. O Express usa o IP da conexão direta, com `trust proxy` desabilitado. Atrás de um proxy nesse modo, clientes podem compartilhar o mesmo limite por IP. [Configuração do express-rate-limit](https://express-rate-limit.mintlify.app/reference/configuration) · [Express atrás de proxies](https://expressjs.com/en/guide/behind-proxies/)
 
 Antes da produção, revise TLS, MFA, topologia e confiança do proxy reverso, proteção de cabeçalhos encaminhados, armazenamento persistente e permissões do SQLite, backups, origens confiáveis e limites de login. As origens autorizadas precisam estar sob controle do projeto. Se a infraestrutura exigir proxy confiável para identificar IPs, valide quais endereços são confiáveis e garanta que o proxy substitua cabeçalhos encaminhados antes de habilitar `trust proxy`.
+
+## Gerenciamento administrativo
+
+Todas as rotas sob `/api/v1/admin` exigem o cookie de uma conta administrativa ativa com sessão válida e retornam `Cache-Control: no-store`. Para escritas, a origem completa precisa constar em `FRONTEND_ORIGIN`. O navegador envia `Origin`; use `credentials: "include"` em chamadas entre portas. Envie `Content-Type: application/json` ao enviar JSON. As exclusões e as transições aceitam corpo ausente ou objeto vazio. O limite do corpo administrativo é 100 KB.
+
+| Método e caminho sob `/api/v1/admin` | Resultado |
+| --- | --- |
+| `GET /projects` | `200` com listagem paginada de todos os status, capa e contagem de imagens. |
+| `GET /projects/:id` | `200` com detalhes, capa e galeria ordenada. |
+| `POST /projects` | `201` com o projeto criado como `DRAFT`. |
+| `PATCH /projects/:id` | `200` com o projeto atualizado. |
+| `DELETE /projects/:id` | `204` para rascunhos sem imagens associadas. |
+| `POST /projects/:id/publish` | `200` com o projeto publicado. |
+| `POST /projects/:id/unpublish` | `200` com o projeto em rascunho. |
+| `POST /projects/:id/archive` | `200` com o projeto arquivado. |
+| `PATCH /projects/reorder` | `204` após reordenar o subconjunto informado. |
+| `GET /categories` | `200` com categorias em ordem manual e contagens total e publicada. |
+| `GET /categories/:id` | `200` com a categoria e ambas as contagens. |
+| `POST /categories` | `201` com a categoria criada. |
+| `PATCH /categories/:id` | `200` com a categoria atualizada. |
+| `DELETE /categories/:id` | `204` para categorias sem projetos em qualquer status. |
+| `PATCH /categories/reorder` | `204` após reordenar o subconjunto informado. |
+
+Os parâmetros de caminho usam IDs internos. A listagem administrativa de projetos aceita `page`, `limit`, `search`, `category` (slug), `featured`, `year` e `sort` com as mesmas regras públicas, além de `status=DRAFT|PUBLISHED|ARCHIVED`. Sem filtro de status, aparecem os três. Uma consulta paginada de rascunhos pode usar `GET /api/v1/admin/projects?status=DRAFT&category=arquitetura&sort=manual&page=1&limit=12`.
+
+### Campos editáveis
+
+| Recurso | Campos de criação e edição |
+| --- | --- |
+| Projeto | `title` (até 180 caracteres), `categoryId`, `slug`, `summary` (até 500), `description` (até 16.000), `year` (inteiro de 1 a 9999), `location` (até 200), `featured` (booleano) e `sortOrder`. A criação exige título e categoria existente. |
+| Categoria | `name` (até 120 caracteres), `slug`, `description` (até 2.000) e `sortOrder`. A criação exige nome. |
+
+Em projetos, `summary`, `description`, `year` e `location` aceitam `null`. Em categorias, apenas `description` aceita `null`. Um `PATCH` precisa de pelo menos um campo editável e preserva os campos omitidos. Apenas valores JSON do tipo declarado passam pela validação. Campos internos, incluindo `status` e `publishedAt`, são rejeitados. O campo `sortOrder` aceita inteiros de 0 a 2.147.483.647. `featured` assume `false` e `sortOrder` assume 0 na criação quando omitidos.
+
+Os textos são tratados como conteúdo textual. O frontend deve renderizá-los como texto e evitar injetar HTML não sanitizado.
+
+Sem slug explícito, a API remove acentos, converte o texto para minúsculas e separa os segmentos com hífens. Por exemplo, `Habitação e Requalificação Urbana` gera `habitacao-e-requalificacao-urbana`. Slugs têm até 120 caracteres, obedecem ao formato público e são únicos por entidade. Uma colisão automática usa os sufixos `-2`, `-3` etc. Uma colisão explícita retorna `409`. `featured` é reservado para projetos. Renomear um recurso preserva seu slug. Alterar o slug de projeto requer status `DRAFT`. A troca de um slug usado antes em produção pode invalidar URLs compartilhadas, pois esta etapa ainda não mantém redirecionamentos.
+
+### Publicação e ordenação
+
+| Estado atual | Publicar | Despublicar | Arquivar |
+| --- | --- | --- | --- |
+| `DRAFT` | `PUBLISHED` com data atual | Idempotente | `409` |
+| `PUBLISHED` | Idempotente | `DRAFT` com data nula | `ARCHIVED` com a última data |
+| `ARCHIVED` | `409` | `DRAFT` com data nula | Idempotente |
+
+A publicação exige título, slug e categoria válidos. A capa é opcional. Apenas projetos `PUBLISHED` aparecem publicamente. Um rascunho ou arquivado pode guardar a marca de destaque. Ao publicar, ele entra na lista pública de destaques.
+
+A reordenação recebe de 1 a 100 itens, cada um com um ID distinto e um `sortOrder` válido. A transação aplica o lote inteiro ou desfaz todas as alterações se houver erro. Os demais recursos mantêm sua ordem. Empates usam o slug nas listagens e o ID nas galerias.
+
+```json
+{
+  "items": [
+    { "id": "demo-casa", "sortOrder": 1 },
+    { "id": "demo-pavilhao", "sortOrder": 2 }
+  ]
+}
+```
+
+### Exemplo de criação e resposta
+
+Exemplo de `POST /api/v1/admin/projects`.
+
+```json
+{
+  "title": "Habitação",
+  "categoryId": "cat-arquitetura",
+  "summary": "Estudo de habitação coletiva.",
+  "featured": true
+}
+```
+
+Resposta HTTP `201`.
+
+```json
+{
+  "data": {
+    "id": "projeto-de-exemplo",
+    "title": "Habitação",
+    "slug": "habitacao",
+    "summary": "Estudo de habitação coletiva.",
+    "description": null,
+    "category": { "id": "cat-arquitetura", "name": "Arquitetura", "slug": "arquitetura" },
+    "status": "DRAFT",
+    "featured": true,
+    "year": null,
+    "location": null,
+    "sortOrder": 0,
+    "imageCount": 0,
+    "coverImage": null,
+    "images": [],
+    "publishedAt": null,
+    "createdAt": "2026-12-13T12:00:00.000Z",
+    "updatedAt": "2026-12-13T12:00:00.000Z"
+  }
+}
+```
+
+O detalhe e as escritas de projeto usam esse formato. A listagem omite `description` e `images` e inclui `pagination` ao lado de `data`. A categoria inclui `id`, `name`, `slug`, `description`, `sortOrder`, `projectCount`, `publishedProjectCount`, `createdAt` e `updatedAt`.
+
+### Erros e integridade
+
+| HTTP | Códigos usuais |
+| --- | --- |
+| `400` | `VALIDATION_ERROR` ou `INVALID_JSON`. |
+| `401` | `AUTHENTICATION_REQUIRED`. |
+| `403` | `UNTRUSTED_ORIGIN`. |
+| `404` | `PROJECT_NOT_FOUND` ou `CATEGORY_NOT_FOUND`. |
+| `409` | `PROJECT_SLUG_CONFLICT`, `CATEGORY_SLUG_CONFLICT`, `PROJECT_SLUG_LOCKED`, `INVALID_PROJECT_STATUS_TRANSITION`, `PROJECT_DELETE_NOT_ALLOWED`, `CATEGORY_IN_USE` ou `CONCURRENT_CONTENT_CHANGE`. |
+| `413` / `415` | Corpo excede o limite ou formato de corpo incompatível. |
+| `500` | `INTERNAL_ERROR`. |
+
+O envelope de erro inclui `error.code`, `error.message` e `error.requestId`. Logs de escrita registram o administrador, o recurso ou tamanho do lote, a operação e o resultado. Relacione-os ao log HTTP por meio do identificador da requisição.
+
+A migration `20261213120000_single_project_cover` cria um índice único parcial em `ProjectImage.projectId` condicionado a `isCover = true`. Cada projeto pode ter várias imagens comuns e zero ou uma capa. A restrição está declarada no schema via `partialIndexes`, recurso Preview do Prisma 7.10.1, e deve constar na comparação de schema ao preparar futuras migrations. Use o ID da imagem em consultas que exigem unicidade. Ao buscar a capa por projeto, inclua `isCover = true` na consulta. [Índices parciais no Prisma](https://www.prisma.io/docs/orm/v7/prisma-schema/data-model/indexes#configuring-partial-indexes-with-where)
+
+Antes de aplicar a migration em outro banco existente, confira possíveis duplicidades. Caso a consulta retorne resultados, resolva as capas com o responsável pelos dados antes de aplicar. O índice falha diante de duplicidades e não descarta registros.
+
+```sql
+SELECT projectId, COUNT(*) AS total
+FROM ProjectImage
+WHERE isCover = true
+GROUP BY projectId
+HAVING COUNT(*) > 1;
+```
+
+Os endpoints exibem os metadados das imagens existentes. O gerenciamento de arquivos e galeria pertence à etapa de imagens, e a exclusão definitiva nesta etapa aceita apenas rascunhos sem imagens. Categorias com projetos associados são protegidas pela chave estrangeira.
 
 ## Scripts
 

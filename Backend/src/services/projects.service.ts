@@ -2,44 +2,9 @@ import { ProjectStatus, type Prisma, type PrismaClient } from "../generated/pris
 import type { ProjectsQuery } from "../schemas/portfolio.schema.js";
 import type { ApiPage } from "../types/http.js";
 import { AppError } from "../utils/app-error.js";
+import { galleryOrder, imageFields, manualOrder, previewFields, projectFields, projectFilters, projectOrder } from "./project-query.js";
 
 export const publishedProject = { status: ProjectStatus.PUBLISHED } satisfies Prisma.ProjectWhereInput;
-
-const categoryFields = { id: true, name: true, slug: true } satisfies Prisma.CategorySelect;
-const imageFields = {
-  id: true,
-  url: true,
-  alt: true,
-  caption: true,
-  type: true,
-  width: true,
-  height: true,
-} satisfies Prisma.ProjectImageSelect;
-
-const galleryOrder: Prisma.ProjectImageOrderByWithRelationInput[] = [{ sortOrder: "asc" }, { id: "asc" }];
-const projectFields = {
-  id: true,
-  title: true,
-  slug: true,
-  summary: true,
-  year: true,
-  location: true,
-  featured: true,
-  category: { select: categoryFields },
-} satisfies Prisma.ProjectSelect;
-
-const previewFields = {
-  ...projectFields,
-  images: { where: { isCover: true }, orderBy: galleryOrder, take: 1, select: imageFields },
-} satisfies Prisma.ProjectSelect;
-
-const manualOrder = [{ sortOrder: "asc" }, { slug: "asc" }] satisfies Prisma.ProjectOrderByWithRelationInput[];
-const projectOrder = {
-  manual: manualOrder,
-  newest: [{ publishedAt: { sort: "desc", nulls: "last" } }, ...manualOrder],
-  oldest: [{ publishedAt: { sort: "asc", nulls: "last" } }, ...manualOrder],
-  title: [{ title: "asc" }, ...manualOrder],
-} satisfies Record<ProjectsQuery["sort"], Prisma.ProjectOrderByWithRelationInput[]>;
 
 function projectPreview({ images, ...project }: Prisma.ProjectGetPayload<{ select: typeof previewFields }>) {
   return { ...project, coverImage: images[0] ?? null };
@@ -59,14 +24,8 @@ export async function listProjects(
   prisma: PrismaClient,
   query: ProjectsQuery,
 ): Promise<ApiPage<ReturnType<typeof projectPreview>>> {
-  const { category, featured, limit, page, search, sort, year } = query;
-  const where = {
-    ...publishedProject,
-    category: category === undefined ? undefined : { slug: category },
-    featured,
-    year,
-    OR: search === undefined ? undefined : [{ title: { contains: search } }, { summary: { contains: search } }],
-  } satisfies Prisma.ProjectWhereInput;
+  const { limit, page, sort } = query;
+  const where = { ...projectFilters(query), ...publishedProject };
 
   const [projects, total] = await prisma.$transaction([
     findProjectPreviews(prisma, where, projectOrder[sort], limit, (page - 1) * limit),

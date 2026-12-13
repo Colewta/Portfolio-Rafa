@@ -21,4 +21,7 @@ Portfólio profissional da Rafaela para projetos de arquitetura, urbanismo e int
 - Aplique autenticação, autorização, proteção contra CSRF e validação de entrada a todas as futuras rotas administrativas de escrita. Use `requireAdmin` para a conta ativa e `requireTrustedOrigin` para a origem da escrita. Revogue as sessões na mesma transação quando implementar desativação de conta.
 - Preserve os serializadores de logs que omitem cookies, senhas, tokens, hashes e conteúdo de requisições. Mantenha o cookie HttpOnly e Secure em produção.
 - Antes da produção, revise TLS, MFA, proxy reverso, origens confiáveis, armazenamento persistente, backups e configurações de segurança.
+- Separe as consultas públicas, restritas a projetos `PUBLISHED`, das consultas administrativas, que incluem todos os status. Exija sessão administrativa ativa nas leituras e escritas sob `/api/v1/admin`.
+- Crie projetos como `DRAFT`. Use as rotas de publicação, despublicação e arquivamento para alterar status e `publishedAt`. Permita trocar o slug de projeto em rascunho e preserve a estabilidade das URLs públicas nas demais operações.
+- Preserve o índice único parcial de capa e a integridade dos vínculos ao preparar migrations. Aceite exclusão de projetos em rascunho sem imagens e de categorias sem projetos. Trate arquivos e gerenciamento da galeria na etapa de imagens.
 - Após alterações relevantes no backend, execute `npm run typecheck`, `npm run lint`, `npm test` e `npm run build` a partir de `Backend/`.

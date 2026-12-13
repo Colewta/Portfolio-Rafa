@@ -301,10 +301,10 @@ export type ProjectImageOrderByWithRelationInput = {
 
 export type ProjectImageWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  projectId?: string
   AND?: Prisma.ProjectImageWhereInput | Prisma.ProjectImageWhereInput[]
   OR?: Prisma.ProjectImageWhereInput[]
   NOT?: Prisma.ProjectImageWhereInput | Prisma.ProjectImageWhereInput[]
-  projectId?: Prisma.StringFilter<"ProjectImage"> | string
   url?: Prisma.StringFilter<"ProjectImage"> | string
   alt?: Prisma.StringFilter<"ProjectImage"> | string
   caption?: Prisma.StringNullableFilter<"ProjectImage"> | string | null
@@ -316,7 +316,7 @@ export type ProjectImageWhereUniqueInput = Prisma.AtLeast<{
   createdAt?: Prisma.DateTimeFilter<"ProjectImage"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"ProjectImage"> | Date | string
   project?: Prisma.XOR<Prisma.ProjectScalarRelationFilter, Prisma.ProjectWhereInput>
-}, "id">
+}, "id" | "projectId">
 
 export type ProjectImageOrderByWithAggregationInput = {
   id?: Prisma.SortOrder

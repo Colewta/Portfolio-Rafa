@@ -1,17 +1,18 @@
 import { z } from "zod";
+import { isSlug } from "../utils/slug.js";
 
-const slug = z.string().max(120).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+export const slugSchema = z.string().refine(isSlug);
 
 function positiveInteger(maximum: number) {
   return z.string().regex(/^\d+$/).transform(Number)
     .pipe(z.number().int().min(1).max(maximum));
 }
 
-export const slugParamsSchema = z.object({ slug });
+export const slugParamsSchema = z.object({ slug: slugSchema });
 export const projectsQuerySchema = z.strictObject({
   page: positiveInteger(10_000).default(1),
   limit: positiveInteger(50).default(12),
-  category: slug.optional(),
+  category: slugSchema.optional(),
   featured: z.enum(["true", "false"]).transform((value) => value === "true").optional(),
   search: z.string().trim().min(1).max(100).optional(),
   year: positiveInteger(9999).optional(),

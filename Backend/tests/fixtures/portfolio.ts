@@ -38,7 +38,7 @@ const projects: Prisma.ProjectCreateManyInput[] = [
 const images: Prisma.ProjectImageCreateManyInput[] = [
   {
     id: "img-03-foto", projectId: "demo-casa", url: "/demonstracao/casa-foto.jpg",
-    alt: "Referência fictícia de uma fotografia do pátio", type: "PHOTOGRAPH", sortOrder: 2, isCover: true,
+    alt: "Referência fictícia de uma fotografia do pátio", type: "PHOTOGRAPH", sortOrder: 2,
   },
   {
     id: "img-02-render", projectId: "demo-casa", url: "/demonstracao/casa-render.webp",

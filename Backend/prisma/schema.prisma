@@ -3,6 +3,7 @@ generator client {
   output              = "../src/generated/prisma"
   moduleFormat        = "esm"
   importFileExtension = "ts"
+  previewFeatures    = ["partialIndexes"]
 }
 
 datasource db {
@@ -75,6 +76,7 @@ model ProjectImage {
   updatedAt DateTime         @updatedAt
 
   @@index([projectId, sortOrder])
+  @@unique([projectId], map: "ProjectImage_single_cover_key", where: { isCover: true })
 }
 
 model AdminUser {
