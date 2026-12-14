@@ -3,7 +3,6 @@ import type { Admin } from '../../features/auth/auth.api'
 import styles from './Dashboard.module.css'
 
 const modules = [
-  'Projetos',
   'Categorias',
   'Perfil profissional',
   'Conteúdo do site',

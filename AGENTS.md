@@ -40,3 +40,8 @@ Portfólio profissional da Rafaela para projetos de arquitetura, urbanismo e int
 - Respeite os contratos HTTP existentes em todas as operações administrativas. Altere o backend somente com necessidade demonstrada.
 - Use chaves com prefixo `['admin']` para dados privados. Cancele consultas e remova os dados privados do cache ao terminar a sessão ou trocar de conta. Não persista esse cache.
 - Use contas fictícias e SQLite temporário ao testar a integração. Execute typecheck, lint, testes e build para mudanças relevantes no frontend.
+
+- Paginar, filtrar e ordenar projetos administrativos na API. Use IDs internos na edição e slugs de categoria nos filtros. Persista somente a preferência entre galeria e tabela.
+- Envie somente campos editáveis alterados no PATCH. Use `null` para limpar valores opcionais. Use as rotas de transição de status e de reordenação transacional.
+- Revalide a sessão após HTTP 401 e descarte resultados de escritas de uma sessão encerrada. Use variantes administrativas para as capas gerenciadas.
+- Implemente o gerenciamento de galerias e imagens e o CRUD visual de categorias em etapas separadas.

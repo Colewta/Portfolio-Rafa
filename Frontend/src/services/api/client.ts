@@ -16,6 +16,15 @@ function normalizeBase(value: string) {
   return url.href.replace(/\/+$/, '')
 }
 
+function apiBase() {
+  return normalizeBase(import.meta.env.VITE_API_BASE_URL?.trim() || '/api/v1')
+}
+
+export function apiResourceUrl(path: string) {
+  const base = apiBase()
+  return base.startsWith('http') ? new URL(path, base).href : path
+}
+
 function readErrorEnvelope(payload: unknown) {
   if (typeof payload !== 'object' || payload === null || !('error' in payload)) return {}
   const detail = payload.error
@@ -31,7 +40,7 @@ function readErrorEnvelope(payload: unknown) {
 export async function apiFetch(path: `/${string}`, options: ApiOptions = {}): Promise<unknown> {
   options.signal?.throwIfAborted()
   if (path.startsWith('//') || path.includes('\\')) throw new ApiProtocolError()
-  const base = normalizeBase(import.meta.env.VITE_API_BASE_URL?.trim() || '/api/v1')
+  const base = apiBase()
   const { json, body, ...request } = options
   const headers = new Headers(request.headers)
   if (!headers.has('Accept')) headers.set('Accept', 'application/json')

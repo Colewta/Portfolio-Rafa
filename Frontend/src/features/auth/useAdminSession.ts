@@ -1,13 +1,13 @@
 import { useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { clearAdminCache } from '../../app/providers/queryClient'
+import { clearAdminCache, sessionKey } from '../../app/providers/queryClient'
 import { endSession, getSession, login } from './auth.api'
 import type { Admin, Credentials } from './auth.api'
 
 type Session = { admin: Admin; ended?: never } | { admin: null; ended: boolean }
 type AuthAction = { credentials: Credentials } | { scope: 'current' | 'all' }
 
-export const sessionKey = ['auth', 'session'] as const
+export { sessionKey }
 
 export function useAdminSession() {
   const client = useQueryClient()

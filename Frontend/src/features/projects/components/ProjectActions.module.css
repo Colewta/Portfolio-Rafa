@@ -1,0 +1,24 @@
+.menu { position: relative; width: fit-content; }
+.menu summary { list-style: none; }
+.menu summary::-webkit-details-marker { display: none; }
+.menuPanel {
+  position: absolute;
+  top: calc(100% + 0.2rem);
+  right: 0;
+  z-index: var(--popup-layer);
+  width: min(14rem, 74vw);
+  padding: 0.3rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  box-shadow: var(--shadow);
+  text-align: left;
+}
+.menuPanel button { width: 100%; border: 0; background: transparent; color: var(--ink); min-height: 2.65rem; cursor: pointer; text-align: start; padding: 0.48rem 0.6rem; border-radius: var(--radius-small); }
+.menuPanel button:hover { background: var(--tint); }
+.menuPanel button[data-danger="true"] { color: var(--error); }
+.menuPanel p { margin: 0.3rem 0.6rem 0.5rem; font-size: 0.78rem; color: var(--muted); }
+.dialogActions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 0.55rem; margin-top: 1.35rem; }
+.dialogActions button[data-danger="true"] { background: var(--error); }
+.dialogActions button[data-danger="true"]:hover { background: #70251e; }
+.dialogText { margin: 0.8rem 0; color: var(--muted); overflow-wrap: anywhere; }

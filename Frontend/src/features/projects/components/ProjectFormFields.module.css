@@ -1,0 +1,24 @@
+.fields { display: grid; gap: 1rem; min-width: 0; padding: 0; border: 0; margin: 0; }
+.section {
+  display: grid;
+  gap: 0.9rem;
+  padding: clamp(1rem, 2.25vw, 1.55rem);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.section h2 { margin: 0; font-size: 1.18rem; letter-spacing: -0.032em; }
+.field { display: grid; gap: 0.32rem; min-width: 0; align-content: start; }
+.field label { font-size: 0.9rem; font-weight: 650; }
+.field p, .hint { margin: 0; color: var(--muted); font-size: 0.82rem; }
+.field input[readonly] { background: var(--canvas); }
+.field [aria-invalid="true"] { border-color: var(--error); }
+.field .error { color: var(--error); }
+.field textarea { resize: vertical; min-height: 4.5rem; line-height: 1.5; }
+.columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.75rem; }
+.priority { max-width: 17rem; }
+.checkbox { display: flex; align-items: center; gap: 0.6rem; width: fit-content; min-height: 2.75rem; font-weight: 620; cursor: pointer; }
+.checkbox input { width: 1.2rem; height: 1.2rem; accent-color: var(--accent); }
+.checkbox + p { margin-top: -0.75rem; margin-bottom: 0.25rem; }
+.srOnly { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+@media (max-width: 510px) { .columns { grid-template-columns: minmax(0, 1fr); } }

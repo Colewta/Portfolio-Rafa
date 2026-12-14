@@ -70,8 +70,44 @@ A interface diferencia verificação inicial, sessão ativa, ausência de sessã
 | `/` | Home pública provisória com acesso ao login administrativo. |
 | `/admin/login` | Formulário de login. Uma sessão válida encaminha para o painel ou para o destino administrativo validado. |
 | `/admin` | Visão geral protegida, navegação e gerenciamento de sessão. |
+| `/admin/projects` | Biblioteca protegida, com galeria, tabela, filtros e paginação. |
+| `/admin/projects/new` | Cadastro de rascunho. |
+| `/admin/projects/:id` | Edição e gerenciamento por ID interno. |
 
-URLs inexistentes têm uma página de erro no respectivo ambiente. Os módulos de projetos, categorias, perfil, conteúdo institucional, serviços e redes sociais são apresentados no painel como planejados. A interface pública definitiva e a configuração de produção ficam para etapas posteriores.
+URLs inexistentes têm uma página de erro no respectivo ambiente. A interface pública definitiva e a configuração de produção ficam para etapas posteriores.
+
+## Gerenciamento de projetos
+
+O módulo `src/features/projects/` reúne as páginas de biblioteca e edição, os componentes de resultados e formulários, a validação Zod, os contratos HTTP e as consultas e mutações. O painel reaproveita os tokens, o diálogo nativo e os avisos administrativos. A entrada das rotas continua sob demanda.
+
+### Listagem e ordem manual
+
+A listagem envia `page`, `limit`, `search`, `category` (slug), `status`, `featured`, `year` e `sort` ao backend, conforme os filtros. A URL preserva a seleção após recarga. A busca por título ou resumo e o ano têm debounce de 320 ms. Filtros, ordenação e tamanho da página retornam à primeira página. A galeria e a tabela compartilham os mesmos resultados. Somente a preferência de visualização é registrada no armazenamento local.
+
+A ordenação manual usa prioridades numéricas. Menores valores aparecem primeiro, com o slug como desempate. Selecione **Editar ordem manual** e salve as mudanças explicitamente. O lote contém apenas IDs cuja prioridade foi alterada na página. Projetos fora do lote mantêm suas prioridades. A classificação e a paginação são calculadas no servidor.
+
+### Formulários e regras
+
+Criação e edição usam React Hook Form e Zod. O título e uma categoria existente são obrigatórios. O cadastro gera um rascunho e abre a edição pelo ID retornado. O PATCH de edição contém campos alterados e envia `null` para limpar resumo, descrição, ano ou localização. O slug só pode mudar em rascunho. O texto de descrição preserva quebras de linha. A navegação interna apresenta confirmação quando há alterações pendentes. Para fechar ou recarregar a aba, o navegador oferece seu próprio aviso.
+
+- Um rascunho pode ser publicado. Um publicado pode ser despublicado ou arquivado. Um arquivado pode voltar para rascunho pelo endpoint de despublicação.
+- A publicação avisa que o projeto se tornará visível. Para mudar de status ou excluir, salve ou descarte as alterações locais primeiro.
+- A marca de destaque pode existir em qualquer status. Apenas projetos publicados participam dos destaques públicos.
+- A exclusão definitiva exige confirmação do título e está disponível somente para rascunhos sem imagens associadas.
+
+A capa usa as variantes `thumbnail` e `medium` da API administrativa, com tratamento para capas ausentes ou indisponíveis. A edição mostra capa e contagem de imagens. O gerenciamento completo de galerias e imagens pertence à Etapa 7.3. O CRUD visual de categorias pertence à Etapa 7.4.
+
+### Contratos e cache
+
+| Método e caminho relativo a `/api/v1/admin` | Uso |
+| --- | --- |
+| `GET /projects` e `GET /projects/:id` | Listagem paginada e detalhe. |
+| `POST /projects` e `PATCH /projects/:id` | Cadastro e alterações parciais. |
+| `POST /projects/:id/publish`, `/unpublish` e `/archive` | Transições de status. |
+| `PATCH /projects/reorder` e `DELETE /projects/:id` | Ordem manual em lote e exclusão com resposta 204. |
+| `GET /categories` | Classificação e filtros a partir das categorias existentes. |
+
+As consultas privadas usam chaves com prefixo `['admin']` e cancelamento por `AbortSignal`. Cada escrita sincroniza listas, detalhes e categorias afetadas. As chaves públicas de projetos, Home e categorias são invalidadas quando a alteração afeta os respectivos dados publicados. As operações esperam a resposta da API antes de apresentar sucesso. Um 401 administrativo limpa os dados privados e consulta a sessão novamente. Resultados de escritas iniciadas em uma sessão encerrada são ignorados. [Invalidação no TanStack Query](https://tanstack.com/query/latest/docs/framework/react/guides/invalidations-from-mutations)
 
 ## Scripts e verificações
 
@@ -87,4 +123,4 @@ Execute os scripts a partir de `Frontend/`.
 | `npm run build` | Verifica os tipos e gera `dist/`. |
 | `npm run preview` | Visualiza o bundle produzido, para conferir os arquivos estáticos. |
 
-Os testes cobrem o cliente HTTP, os redirecionamentos e a autenticação, inclusive falhas, expiração, revogação, limpeza de cache e envios concorrentes. Para testes manuais com a API real, use conta fictícia em SQLite temporário com as migrations do projeto. A validação da Etapa 7.1 usou o Chrome em desktop e mobile, o proxy do Vite e o backend local em loopback.
+Os testes cobrem cliente HTTP, autenticação, listagem, paginação, filtros, edição parcial, bloqueio de navegação, transições, destaque, ordem manual, exclusão e limpeza do cache durante escritas concorrentes com o logout. Para testes manuais com a API real, use conta fictícia em SQLite temporário com as migrations do projeto. A validação da Etapa 7.1 usou o Chrome em desktop e mobile, o proxy do Vite e o backend local em loopback.

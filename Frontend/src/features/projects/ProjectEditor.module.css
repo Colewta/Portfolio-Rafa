@@ -1,0 +1,30 @@
+.editorGrid { display: grid; grid-template-columns: minmax(0, 1fr) 17.5rem; align-items: start; gap: 1rem; }
+.form { display: grid; min-width: 0; gap: 0.8rem; }
+.form:only-child { max-width: 53rem; }
+.details { display: grid; gap: 1rem; min-width: 0; }
+.panel { display: grid; gap: 0.8rem; padding: 1.1rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.panel h2 { margin: 0; font-size: 1.15rem; letter-spacing: -0.035em; }
+.panel dl { display: grid; margin: 0; font-size: 0.85rem; }
+.panel dl div { display: flex; justify-content: space-between; gap: 0.45rem; padding: 0.45rem 0; border-bottom: 1px solid var(--line); }
+.panel dt, .note { color: var(--muted); }
+.panel dd { margin: 0; text-align: end; overflow-wrap: anywhere; }
+.panel [role="img"], .panel img { border-radius: var(--radius-small); }
+.note { margin: 0; font-size: 0.85rem; }
+.actions { display: grid; gap: 0.45rem; }
+.actions button { min-height: 2.7rem; }
+.delete {
+  width: fit-content;
+  min-height: 2.6rem;
+  padding: 0;
+  color: var(--error);
+  border: 0;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.saveBar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.6rem; }
+.saveBar span { color: var(--muted); font-size: 0.88rem; margin-inline-end: auto; }
+@media (max-width: 1050px) and (min-width: 761px), (max-width: 720px) {
+  .editorGrid { grid-template-columns: minmax(0, 1fr); }
+}

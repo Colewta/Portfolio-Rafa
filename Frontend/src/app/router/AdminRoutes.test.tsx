@@ -112,12 +112,12 @@ describe('rotas administrativas', () => {
 
   it('confirma a sessão no servidor após login e preserva um destino interno', async () => {
     const api = mockAuth()
-    const { user } = renderPanel('/admin/projects')
+    const { user } = renderPanel('/admin/rota-inexistente')
     await screen.findByRole('heading', { name: 'Entrar no painel' })
     await fillLogin(user)
     await user.click(screen.getByRole('button', { name: 'Entrar' }))
     await screen.findByRole('heading', { name: 'Página administrativa não encontrada' })
-    expect(screen.getByTestId('location')).toHaveTextContent('/admin/projects')
+    expect(screen.getByTestId('location')).toHaveTextContent('/admin/rota-inexistente')
     expect(api.count('/login')).toBe(1)
     expect(api.count('/me')).toBeGreaterThanOrEqual(2)
     await user.click(screen.getByRole('link', { name: 'Voltar à visão geral' }))

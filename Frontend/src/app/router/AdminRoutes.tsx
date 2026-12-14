@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router'
@@ -11,6 +11,10 @@ import { Dashboard } from '../../pages/admin/Dashboard'
 import { LoginPage, LoginLayout } from '../../pages/admin/LoginPage'
 import { adminDestination } from './adminDestination'
 import styles from '../../styles/admin.module.css'
+
+const ProjectsList = lazy(() => import('../../features/projects/ProjectsList'))
+const ProjectEditor = lazy(() => import('../../features/projects/ProjectEditor'))
+const projectsFallback = <PanelStatus title="Carregando projetos…" />
 
 function SessionRoutes() {
   const { session, runAction, actionPending } = useAdminSession()
@@ -60,12 +64,16 @@ function SessionRoutes() {
     <Routes>
       <Route element={
         <AdminLayout
+          key={admin.id}
           admin={admin}
           pending={actionPending}
           onLogout={(scope) => runAction({ scope })}
         />
       }>
         <Route index element={<Dashboard admin={admin} />} />
+        <Route path="projects" element={<Suspense fallback={projectsFallback}><ProjectsList /></Suspense>} />
+        <Route path="projects/new" element={<Suspense fallback={projectsFallback}><ProjectEditor creating /></Suspense>} />
+        <Route path="projects/:id" element={<Suspense fallback={projectsFallback}><ProjectEditor /></Suspense>} />
         <Route
           path="*"
           element={

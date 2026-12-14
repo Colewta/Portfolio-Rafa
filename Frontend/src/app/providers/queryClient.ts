@@ -1,9 +1,16 @@
-import { QueryClient } from '@tanstack/react-query'
-import { ApiHttpError, ApiNetworkError } from '../../services/api/errors'
+import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
+import { ApiHttpError, ApiNetworkError, isUnauthorized } from '../../services/api/errors'
 
 export const adminCacheKey = ['admin'] as const
+export const sessionKey = ['auth', 'session'] as const
+const adminCacheRevisions = new WeakMap<QueryClient, number>()
+
+export function adminCacheRevision(client: QueryClient) {
+  return adminCacheRevisions.get(client) ?? 0
+}
 
 export function clearAdminCache(client: QueryClient) {
+  adminCacheRevisions.set(client, adminCacheRevision(client) + 1)
   void client.cancelQueries({ queryKey: adminCacheKey })
   client.removeQueries({ queryKey: adminCacheKey })
 
@@ -14,7 +21,19 @@ export function clearAdminCache(client: QueryClient) {
 }
 
 export function createAppQueryClient() {
-  return new QueryClient({
+  function recheckSession(error: unknown, key?: readonly unknown[]) {
+    if (key?.[0] !== adminCacheKey[0] || !isUnauthorized(error)) return
+    clearAdminCache(client)
+    void client.invalidateQueries({ queryKey: sessionKey, exact: true })
+  }
+
+  const client = new QueryClient({
+    queryCache: new QueryCache({
+      onError: (error, query) => recheckSession(error, query.queryKey),
+    }),
+    mutationCache: new MutationCache({
+      onError: (error, _variables, _result, mutation) => recheckSession(error, mutation.options.mutationKey),
+    }),
     defaultOptions: {
       queries: {
         retry: (failureCount, error) =>
@@ -24,4 +43,5 @@ export function createAppQueryClient() {
       mutations: { retry: false },
     },
   })
+  return client
 }
