@@ -30,3 +30,13 @@ Portfólio profissional da Rafaela para projetos de arquitetura, urbanismo e int
 - Mantenha o perfil profissional separado de `AdminUser`. Exponha contatos apenas quando cadastrados para publicação e preserve a filtragem de serviços e links ocultos.
 - Preserve os singletons do perfil e das configurações do site por chave fixa e `CHECK` na migration. Use texto simples para conteúdo institucional, sem HTML executável, JavaScript ou CSS. Mantenha a direção artística no frontend e use apenas dados neutros ou explicitamente fornecidos.
 - Após alterações relevantes no backend, execute `npm run typecheck`, `npm run lint`, `npm test` e `npm run build` a partir de `Backend/`.
+
+
+## Desenvolvimento do frontend
+
+- Mantenha identidades visuais independentes para o portfólio público e o painel administrativo. A direção artística pública depende das referências visuais da profissional.
+- Use TypeScript estrito, CSS Modules e tokens locais do painel. Carregue os módulos administrativos sob demanda e preserve navegação por teclado, foco visível e movimento reduzido.
+- Use a sessão do backend via cookie HttpOnly e confirme o acesso com `GET /api/v1/auth/me`. Preserve CORS, CSRF e a origem do navegador. Tokens devem permanecer fora do armazenamento acessível a JavaScript.
+- Respeite os contratos HTTP existentes em todas as operações administrativas. Altere o backend somente com necessidade demonstrada.
+- Use chaves com prefixo `['admin']` para dados privados. Cancele consultas e remova os dados privados do cache ao terminar a sessão ou trocar de conta. Não persista esse cache.
+- Use contas fictícias e SQLite temporário ao testar a integração. Execute typecheck, lint, testes e build para mudanças relevantes no frontend.

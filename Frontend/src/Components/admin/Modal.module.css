@@ -1,0 +1,37 @@
+.dialog, .drawer {
+  color: var(--ink);
+  background: var(--surface);
+  padding: 0;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+.dialog {
+  width: min(27rem, calc(100% - 2rem));
+  border-radius: var(--radius);
+}
+
+.drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  margin: 0;
+  height: 100%;
+  max-height: 100%;
+  max-width: calc(100% - 2rem);
+  width: 18rem;
+}
+.dialog[open], .drawer[open] { animation: appear var(--transition) both; }
+.dialog::backdrop, .drawer::backdrop { background: #22272085; }
+
+.content { padding: 1.5rem; }
+.content h2 { margin: 0; font-size: 1.35rem; letter-spacing: -0.035em; }
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+@keyframes appear { from { opacity: 0; transform: translateY(0.25rem); } }
