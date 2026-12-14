@@ -1,14 +1,14 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query'
 import { adminCacheKey } from '../../app/providers/queryClient'
-import { getProject, listCategories, listProjects } from './projects.api'
+import { getProject, listProjects } from './projects.api'
 import type { ProjectFilters } from './projectFilters'
 
 const projectKey = [...adminCacheKey, 'projects'] as const
 
 export const projectKeys = {
   lists: [...projectKey, 'list'] as const,
+  details: [...projectKey, 'detail'] as const,
   detail: (id: string) => [...projectKey, 'detail', id] as const,
-  categories: [...adminCacheKey, 'categories'] as const,
   writes: [...projectKey, 'write'] as const,
 }
 
@@ -26,9 +26,3 @@ export function projectQuery(id: string) {
     queryFn: ({ signal }) => getProject(id, signal),
   })
 }
-
-export const categoriesQuery = queryOptions({
-  queryKey: projectKeys.categories,
-  queryFn: ({ signal }) => listCategories(signal),
-  staleTime: 60_000,
-})

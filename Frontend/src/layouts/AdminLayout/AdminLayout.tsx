@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { ArrowUpRight, ChevronDown, FolderOpen, Grid2X2, LogOut, Menu, ShieldCheck, X } from 'lucide-react'
+import { ArrowUpRight, ChevronDown, FolderOpen, Grid2X2, Layers, LogOut, Menu, ShieldCheck, X } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { Alert } from '../../Components/admin/Alert'
 import { Brand } from '../../Components/admin/Brand'
@@ -17,6 +17,9 @@ function Navigation({ close }: { close?: () => void }) {
       </NavLink>
       <NavLink className={styles.navLink} to="/admin/projects" onClick={close}>
         <FolderOpen size={18} aria-hidden="true" /> Projetos
+      </NavLink>
+      <NavLink className={styles.navLink} to="/admin/categories" end onClick={close}>
+        <Layers size={18} aria-hidden="true" /> Categorias
       </NavLink>
       <Link className={styles.navLink} to="/" onClick={close}>
         <ArrowUpRight size={18} aria-hidden="true" /> Portfólio público
@@ -119,7 +122,7 @@ export function AdminLayout({ admin, pending, onLogout }: {
             </button>
             <span className={styles.headerLabel}>{pathname.toLowerCase().replace(/\/$/, '') === '/admin'
               ? 'Visão geral'
-              : /^\/admin\/projects(?:\/|$)/i.test(pathname) ? 'Projetos' : 'Painel administrativo'}</span>
+              : /^\/admin\/projects(?:\/|$)/i.test(pathname) ? 'Projetos' : /^\/admin\/categories\/?$/i.test(pathname) ? 'Categorias' : 'Painel administrativo'}</span>
           </div>
           <div className={styles.account} ref={account} onBlur={(event) => {
             if (!event.currentTarget.contains(event.relatedTarget)) setAccountOpen(false)

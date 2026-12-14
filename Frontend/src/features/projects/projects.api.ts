@@ -1,7 +1,7 @@
 import type { z } from 'zod'
 import { apiFetch, apiResourceUrl } from '../../services/api/client'
 import { ApiProtocolError } from '../../services/api/errors'
-import { categoriesResponse, projectResponse, projectsResponse } from './projectContract'
+import { projectResponse, projectsResponse } from './projectContract'
 import type { ProjectInput, ProjectTransition, ReorderItem } from './projectContract'
 import { writeFilters } from './projectFilters'
 import type { ProjectFilters } from './projectFilters'
@@ -24,11 +24,6 @@ export async function listProjects(filters: ProjectFilters, signal: AbortSignal)
 export async function getProject(id: string, signal: AbortSignal) {
   const payload = await apiFetch(projectPath(id), { signal, cache: 'no-store' })
   return parseResponse(projectResponse, payload).data
-}
-
-export async function listCategories(signal: AbortSignal) {
-  const payload = await apiFetch('/admin/categories', { signal, cache: 'no-store' })
-  return parseResponse(categoriesResponse, payload).data
 }
 
 export async function createProject(json: ProjectInput) {

@@ -3,6 +3,7 @@ import { CancelledError, useMutation, useQueryClient } from '@tanstack/react-que
 import { adminCacheRevision } from '../../app/providers/queryClient'
 import type { ProjectInput, ProjectSummary, ProjectTransition, ReorderItem } from './projectContract'
 import { projectKeys } from './projectQueries'
+import { categoryKeys } from '../categories/categoryQueries'
 import { createProject, deleteProject, reorderProjects, transitionProject, updateProject } from './projects.api'
 import { ApiHttpError } from '../../services/api/errors'
 
@@ -58,7 +59,7 @@ export function useProjectMutation() {
       const refresh = [client.invalidateQueries({ queryKey: projectKeys.lists })]
       if (write.kind === 'create' || write.kind === 'delete' || write.kind === 'status' ||
         (write.kind === 'update' && write.input.categoryId !== undefined)) {
-        refresh.push(client.invalidateQueries({ queryKey: projectKeys.categories }))
+        refresh.push(client.invalidateQueries({ queryKey: categoryKeys.list }))
       }
 
       if (write.kind === 'reorder') {
@@ -82,7 +83,7 @@ export function useProjectMutation() {
     onError: async (error, { write, revision }) => {
       if (revision !== adminCacheRevision(client) || !(error instanceof ApiHttpError)) return
       if (error.code === 'CATEGORY_NOT_FOUND') {
-        await client.invalidateQueries({ queryKey: projectKeys.categories })
+        await client.invalidateQueries({ queryKey: categoryKeys.list })
       } else if (error.status === 409 || error.code === 'PROJECT_NOT_FOUND') {
         await Promise.all([
           client.invalidateQueries({ queryKey: projectKeys.lists }),

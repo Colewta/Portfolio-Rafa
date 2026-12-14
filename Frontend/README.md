@@ -73,6 +73,8 @@ A interface diferencia verificação inicial, sessão ativa, ausência de sessã
 | `/admin/projects` | Biblioteca protegida, com galeria, tabela, filtros e paginação. |
 | `/admin/projects/new` | Cadastro de rascunho. |
 | `/admin/projects/:id` | Edição e gerenciamento por ID interno. |
+| `/admin/projects/:id/images` | Galeria protegida, upload e gerenciamento de imagens. |
+| `/admin/categories` | Categorias, contagens, cadastro, edição, exclusão e ordem manual. |
 
 URLs inexistentes têm uma página de erro no respectivo ambiente. A interface pública definitiva e a configuração de produção ficam para etapas posteriores.
 
@@ -95,7 +97,7 @@ Criação e edição usam React Hook Form e Zod. O título e uma categoria exist
 - A marca de destaque pode existir em qualquer status. Apenas projetos publicados participam dos destaques públicos.
 - A exclusão definitiva exige confirmação do título e está disponível somente para rascunhos sem imagens associadas.
 
-A capa usa as variantes `thumbnail` e `medium` da API administrativa, com tratamento para capas ausentes ou indisponíveis. A edição mostra capa e contagem de imagens. O gerenciamento completo de galerias e imagens pertence à Etapa 7.3. O CRUD visual de categorias pertence à Etapa 7.4.
+A capa usa as variantes `thumbnail` e `medium` da API administrativa, com tratamento para capas ausentes ou indisponíveis. A edição mostra capa e contagem de imagens. A aba Galeria de imagens abre o gerenciamento de mídia do projeto. A listagem de categorias oferece links para os projetos associados.
 
 ### Contratos e cache
 
@@ -108,6 +110,67 @@ A capa usa as variantes `thumbnail` e `medium` da API administrativa, com tratam
 | `GET /categories` | Classificação e filtros a partir das categorias existentes. |
 
 As consultas privadas usam chaves com prefixo `['admin']` e cancelamento por `AbortSignal`. Cada escrita sincroniza listas, detalhes e categorias afetadas. As chaves públicas de projetos, Home e categorias são invalidadas quando a alteração afeta os respectivos dados publicados. As operações esperam a resposta da API antes de apresentar sucesso. Um 401 administrativo limpa os dados privados e consulta a sessão novamente. Resultados de escritas iniciadas em uma sessão encerrada são ignorados. [Invalidação no TanStack Query](https://tanstack.com/query/latest/docs/framework/react/guides/invalidations-from-mutations)
+
+## Gerenciamento de imagens e galerias
+
+A aba **Galeria de imagens** está disponível na edição de um projeto salvo. Ela compartilha a navegação e a identidade administrativa do painel. A confirmação de saída protege alterações do formulário, metadados, ordem local e arquivos ainda na fila.
+
+O módulo `src/features/media/` reúne a rota carregada sob demanda, schemas de metadados e respostas, validação de arquivos, fila local, transportes, consultas e mutações. Os componentes reutilizam diálogos, avisos, botões, controles e tokens do painel.
+
+### Seleção, preview e limites
+
+| Limite padrão | Valor |
+| --- | --- |
+| Formatos | JPEG, PNG e WebP estáticos |
+| Tamanho individual | 25 MiB |
+| Lote | Até quatro arquivos e 100 MiB de imagens |
+| Resolução | Até 50 megapixels e 12.000 px por dimensão |
+| Metadados | Texto alternativo obrigatório de até 300 caracteres e legenda opcional de até 500 |
+
+O servidor é a fonte de verdade e seus limites podem ser configurados independentemente. A seleção usa o explorador de arquivos ou arraste nativo. O frontend verifica extensão, MIME, tamanho e um trecho limitado do cabeçalho. Se não puder determinar as dimensões com essa leitura, o arquivo pode seguir para validação do servidor com a prévia local indisponível. O conteúdo original segue sem compressão pelo navegador. As prévias usam URLs de objeto revogadas no descarte, na confirmação do envio ou ao sair da página. Os arquivos ficam na fila local em memória.
+
+### Transferência, processamento e recuperação
+
+A fila divide os arquivos em lotes sequenciais. Cada lote envia `files` como campo repetido e `metadata` como array JSON na mesma ordem. O navegador define o boundary. O progresso é medido pelos eventos de `XMLHttpRequest` e ponderado pelo tamanho dos arquivos para o total, quando mensurável. Ao terminar de transferir, o painel mostra processamento sem estimativa até receber a confirmação do backend. A atomicidade vale por lote. [Eventos de progresso no XMLHttpRequest](https://developer.mozilla.org/en-US/docs/Web/API/XMLHttpRequest/upload)
+
+Uploads e outras escritas exigem ação explícita para repetir. Lotes já confirmados saem da fila de reenvio. Depois de cancelamento ou resposta incerta, consulte a galeria, retire arquivos já salvos e confirme a liberação de reenvio. O contrato atual não identifica com certeza as imagens de um lote cuja resposta se perdeu. O encerramento da sessão interrompe as requisições de upload ativas, limpa o cache e descarta a fila local. Depois de entrar novamente, consulte a galeria para verificar o que foi salvo.
+
+### Operações e contratos
+
+| Caminho sob `/api/v1/admin` | Métodos e uso |
+| --- | --- |
+| `/projects/:id/images` | GET para carregar a galeria e POST para enviar um lote multipart. |
+| `/projects/:id/images/:imageId` | GET para o detalhe, PATCH para os metadados alterados e DELETE para excluir. |
+| `/projects/:id/images/reorder` | PATCH transacional com as prioridades que mudaram, até 100 itens. |
+| `/projects/:id/cover` | PUT com `imageId` para selecionar a capa e DELETE para retirar a marcação. |
+| `/media/:imageId/:variant` | GET autenticado para `thumbnail`, `medium`, `large` e `original`, quando disponíveis. |
+
+A reordenação permite arrastar ou usar as setas e salvar explicitamente. O painel compara IDs e prioridades com a galeria mais recente antes de escrever. O contrato ainda permite mudanças concorrentes no intervalo entre essa consulta e o PATCH. Quando uma ordem exige mais de 100 alterações, mova intervalos menores e salve em etapas. Editar o tipo de uma imagem preserva as variantes e o perfil de processamento existentes. A exclusão remove o registro da galeria e o backend pode concluir depois a limpeza física.
+
+Miniaturas gerenciadas usam variantes administrativas. Desenhos técnicos são exibidos sem cortes. O visualizador carrega a variante grande da imagem selecionada e oferece navegação, zoom e informações técnicas. O download do original usa o endereço autenticado e a resposta de anexo do backend. Imagens legadas exibem somente os recursos disponíveis.
+
+As chaves `['admin', 'media', id, ...]` isolam galerias e detalhes. Escritas confirmadas sincronizam a galeria, o projeto, as listagens administrativas e as consultas públicas pertinentes. Cancelamento, revisões da sessão e o tratamento central de 401 evitam que uma operação antiga restaure cache privado após logout ou troca de conta.
+
+## Gerenciamento de categorias
+
+O módulo `src/features/categories/` é carregado sob demanda. Ele reúne o contrato HTTP, a validação, a consulta compartilhada com os formulários de projetos, as mutações, os diálogos e a tela administrativa.
+
+| Método e caminho sob `/api/v1/admin` | Uso |
+| --- | --- |
+| `GET /categories` | Lista ordenada e contagens de todos os status e de publicados. |
+| `GET /categories/:id` | Detalhes para edição. |
+| `POST /categories` | Cria uma categoria e gera o slug quando omitido. |
+| `PATCH /categories/:id` | Atualiza só campos alterados. |
+| `DELETE /categories/:id` | Exclui categoria vazia e retorna 204. |
+| `PATCH /categories/reorder` | Persiste até 100 prioridades em uma transação. |
+
+O nome é obrigatório. A descrição pode ser limpa com `null`. Alterar o nome preserva o slug. Alterar o slug mantém os vínculos por ID e pode invalidar URLs e filtros compartilhados. Os diálogos pedem confirmação antes de descartar alterações. Categorias com projetos em qualquer status bloqueiam a exclusão. Um conflito devolvido pela API atualiza as contagens exibidas.
+
+**Visualizar projetos** abre `/admin/projects?category=<slug>`, sem filtro por status. Os indicadores são calculados das contagens devolvidas pela API. A ordem pode ser ajustada por arraste ou pelas setas e só é enviada ao salvar. O frontend relê a lista antes da escrita e confirma a ordem depois. Mudanças concorrentes ainda podem ocorrer entre as requisições, pois o contrato não possui uma precondição de versão.
+
+As consultas privadas de categorias usam a família `['admin', 'categories']`. A lista alimenta tanto os filtros quanto os formulários de projetos. Escritas atualizam as consultas de categorias afetadas e invalidam as relacionadas a projetos quando nome ou slug mudam. As operações de projetos continuam atualizando as contagens. O mecanismo central cancela ou descarta resultados privados após encerramento da sessão. As operações de escrita exigem ação explícita para uma nova tentativa.
+
+Os testes da Etapa 7.4 cobrem os formulários, a navegação filtrada, a ordenação, a regra de exclusão, conflitos e expiração da sessão. A integração de navegador usa conta fictícia e SQLite temporário.
 
 ## Scripts e verificações
 
@@ -123,4 +186,4 @@ Execute os scripts a partir de `Frontend/`.
 | `npm run build` | Verifica os tipos e gera `dist/`. |
 | `npm run preview` | Visualiza o bundle produzido, para conferir os arquivos estáticos. |
 
-Os testes cobrem cliente HTTP, autenticação, listagem, paginação, filtros, edição parcial, bloqueio de navegação, transições, destaque, ordem manual, exclusão e limpeza do cache durante escritas concorrentes com o logout. Para testes manuais com a API real, use conta fictícia em SQLite temporário com as migrations do projeto. A validação da Etapa 7.1 usou o Chrome em desktop e mobile, o proxy do Vite e o backend local em loopback.
+Os testes cobrem autenticação, projetos e galeria, incluindo validação preliminar, lotes multipart, progresso, cancelamento, sessão durante upload, edição de metadados, reordenação e capa. Para testes manuais com a API real, use conta fictícia em SQLite temporário com as migrations do projeto. A validação da Etapa 7.1 usou o Chrome em desktop e mobile, o proxy do Vite e o backend local em loopback.

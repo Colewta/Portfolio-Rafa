@@ -45,3 +45,14 @@ Portfólio profissional da Rafaela para projetos de arquitetura, urbanismo e int
 - Envie somente campos editáveis alterados no PATCH. Use `null` para limpar valores opcionais. Use as rotas de transição de status e de reordenação transacional.
 - Revalide a sessão após HTTP 401 e descarte resultados de escritas de uma sessão encerrada. Use variantes administrativas para as capas gerenciadas.
 - Implemente o gerenciamento de galerias e imagens e o CRUD visual de categorias em etapas separadas.
+
+- Sirva miniaturas e visualizações gerenciadas pelas variantes administrativas autenticadas. Use o original apenas para download explícito.
+- Revogue URLs de prévias locais ao remover, confirmar ou descartar arquivos. Mantenha os arquivos binários e objetos `File` fora do cache remoto e do armazenamento persistente do navegador.
+- Envie lotes multipart sequenciais. A transferência concluída antecede o processamento confirmado, e cada lote tem atomicidade própria.
+- Evite retries automáticos de upload. Consulte a galeria após cancelamento ou resultado incerto e exija conferência explícita antes de liberar reenvio.
+- Defina e remova a capa pelos endpoints específicos. Proteja a reordenação com confirmação de salvamento e releitura das prioridades e IDs.
+
+- Permita excluir somente categorias sem projetos associados. Considere rascunhos, publicados e arquivados na contagem de integridade e trate o conflito se os vínculos mudarem.
+- Compartilhe a consulta administrativa de categorias com os formulários e filtros de projetos. Atualize as consultas dependentes quando os dados das categorias mudarem.
+- Persista a ordem de categorias pelo endpoint transacional. Confirme a sequência retornada pela API e use o slug para o desempate de prioridades.
+- Abra os projetos associados pela listagem administrativa existente com o filtro `category` pelo slug atual.

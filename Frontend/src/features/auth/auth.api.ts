@@ -6,6 +6,10 @@ const adminSchema = z.object({ id: z.string(), name: z.string(), email: z.string
 const sessionResponse = z.object({ data: adminSchema })
 
 export type Admin = z.infer<typeof adminSchema>
+export type AdminSession =
+  | { admin: Admin; ended?: never; rechecking?: true }
+  | { admin: null; ended: boolean; rechecking?: never }
+
 export type Credentials = { email: string; password: string }
 
 function readAdmin(payload: unknown) {

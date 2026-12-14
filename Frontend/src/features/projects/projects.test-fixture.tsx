@@ -48,7 +48,9 @@ export function mockProjects(initial: Project[] = [sample, published], categoryL
     const overridden = intercept?.(url, options)
     if (overridden) return overridden
     if (!authenticated) return problem(401, 'AUTHENTICATION_REQUIRED')
-    if (path === '/admin/categories') return Response.json({ data: categoryList })
+    if (path === '/admin/categories') return Response.json({ data: categoryList.map((item) => ({
+      ...item, description: null, sortOrder: 0, projectCount: 0, publishedProjectCount: 0, createdAt: date, updatedAt: date,
+    })) })
     const [, , , id, action] = path.split('/')
     const input = typeof options.body === 'string' ? JSON.parse(options.body) : undefined
     if (id === 'reorder') {

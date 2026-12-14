@@ -1,0 +1,14 @@
+.tools, .group, .details { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+.tools, .details { justify-content: space-between; }
+.tools { margin: 0.45rem 0; }
+.group, .details, .alt, .technical { font-size: 0.9rem; }
+.group span { min-width: 3.4rem; text-align: center; font-variant-numeric: tabular-nums; }
+.group button:last-child:not(:first-child) { min-height: 2.55rem; }
+.canvas { overflow: auto; max-height: min(60vh, 37rem); border-radius: var(--radius-small); background: var(--canvas); }
+.canvas:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.details p, .alt { color: var(--muted); margin: 0.5rem 0; overflow-wrap: anywhere; }
+.technical { border-top: 1px solid var(--line); padding-top: 0.55rem; }
+.technical summary { cursor: pointer; font-weight: 650; min-height: 2.4rem; }
+.technical dl { margin: 0; }
+.technical dl div { display: flex; justify-content: space-between; gap: 0.75rem; border-top: 1px solid var(--line); padding: 0.42rem 0; }
+.technical dd { margin: 0; text-align: end; color: var(--muted); }

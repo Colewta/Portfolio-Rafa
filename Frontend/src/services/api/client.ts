@@ -1,4 +1,5 @@
-import { ApiHttpError, ApiNetworkError, ApiProtocolError } from './errors'
+import { ApiNetworkError, ApiProtocolError } from './errors'
+import { decodeApiResponse } from './response'
 
 type ApiOptions = Omit<RequestInit, 'body'> &
   ({ json: unknown; body?: never } | { body?: BodyInit; json?: never })
@@ -25,22 +26,14 @@ export function apiResourceUrl(path: string) {
   return base.startsWith('http') ? new URL(path, base).href : path
 }
 
-function readErrorEnvelope(payload: unknown) {
-  if (typeof payload !== 'object' || payload === null || !('error' in payload)) return {}
-  const detail = payload.error
-  if (typeof detail !== 'object' || detail === null) return {}
-
-  return {
-    code: 'code' in detail && typeof detail.code === 'string' ? detail.code : undefined,
-    message: 'message' in detail && typeof detail.message === 'string' ? detail.message : undefined,
-    requestId: 'requestId' in detail && typeof detail.requestId === 'string' ? detail.requestId : undefined,
-  }
+export function apiRequestUrl(path: `/${string}`) {
+  if (path.startsWith('//') || /[\\\p{Cc}]/u.test(path)) throw new ApiProtocolError()
+  return `${apiBase()}${path}`
 }
 
 export async function apiFetch(path: `/${string}`, options: ApiOptions = {}): Promise<unknown> {
   options.signal?.throwIfAborted()
-  if (path.startsWith('//') || path.includes('\\')) throw new ApiProtocolError()
-  const base = apiBase()
+  const url = apiRequestUrl(path)
   const { json, body, ...request } = options
   const headers = new Headers(request.headers)
   if (!headers.has('Accept')) headers.set('Accept', 'application/json')
@@ -50,7 +43,7 @@ export async function apiFetch(path: `/${string}`, options: ApiOptions = {}): Pr
   let response: Response
   let content: string
   try {
-    response = await fetch(`${base}${path}`, {
+    response = await fetch(url, {
       ...request,
       headers,
       body: requestBody,
@@ -63,24 +56,7 @@ export async function apiFetch(path: `/${string}`, options: ApiOptions = {}): Pr
     throw new ApiNetworkError(error)
   }
 
-  const isJson = /(?:\/|\+)json(?:\s*;|$)/i.test(response.headers.get('Content-Type') ?? '')
-  let payload: unknown
-  if (isJson && content) {
-    try {
-      payload = JSON.parse(content)
-    } catch {
-      if (response.ok) throw new ApiProtocolError()
-    }
-  }
-
-  if (!response.ok) {
-    const details = readErrorEnvelope(payload)
-    throw new ApiHttpError(response.status, {
-      ...details,
-      requestId: details.requestId ?? response.headers.get('X-Request-Id') ?? undefined,
-    })
-  }
-  if (!content) return undefined
-  if (!isJson) throw new ApiProtocolError()
-  return payload
+  return decodeApiResponse(
+    response.status, content, response.headers.get('Content-Type'), response.headers.get('X-Request-Id'),
+  )
 }

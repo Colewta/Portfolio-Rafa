@@ -14,6 +14,7 @@ import { actionMessage } from './projectPresentation'
 import type { SelectedAction } from './projectPresentation'
 import { ProjectDetails } from './components/ProjectDetails'
 import { FeaturedMark, ProjectFailure, ProjectHeader, ProjectLoading, ProjectStatusTag } from './components/ProjectDisplay'
+import { ProjectTabs } from './components/ProjectTabs'
 import { ProjectFormFields } from './components/ProjectFormFields'
 import { resourceId } from './projectContract'
 import type { Category, Project } from './projectContract'
@@ -21,7 +22,8 @@ import { projectErrorMessage } from './projectErrors'
 import { projectListPath } from './projectFilters'
 import { createInput, projectFormSchema, projectFormValues, updateInput } from './projectForm'
 import type { ProjectFormValues } from './projectForm'
-import { categoriesQuery, projectQuery } from './projectQueries'
+import { projectQuery } from './projectQueries'
+import { categoriesQuery } from '../categories/categoryQueries'
 import { useProjectMutation } from './useProjectMutation'
 import actions from './components/ProjectActions.module.css'
 import styles from './ProjectEditor.module.css'
@@ -122,11 +124,12 @@ function ProjectForm({ project, categories, listSearch, created }: {
   return (
     <>
       <ProjectHeader title={project?.title ?? 'Novo projeto'} back={projectListPath(listSearch)}
-        description={creating ? 'Cadastre as informações iniciais e salve o projeto como rascunho.' : undefined}
+        description={creating ? 'Salve o primeiro rascunho para adicionar imagens à galeria.' : undefined}
         metadata={project && <>
           <ProjectStatusTag status={project.status} />
           {project.featured && <FeaturedMark label />}
         </>} />
+      {project && <ProjectTabs id={project.id} listSearch={listSearch} />}
       <div className={styles.editorGrid}>
         <form className={styles.form} noValidate onSubmit={(event) => void submit(event)}>
           {error && <Alert>{error}</Alert>}

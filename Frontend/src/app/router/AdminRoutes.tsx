@@ -14,6 +14,8 @@ import styles from '../../styles/admin.module.css'
 
 const ProjectsList = lazy(() => import('../../features/projects/ProjectsList'))
 const ProjectEditor = lazy(() => import('../../features/projects/ProjectEditor'))
+const GalleryPage = lazy(() => import('../../features/media/GalleryPage'))
+const CategoriesPage = lazy(() => import('../../features/categories/CategoriesPage'))
 const projectsFallback = <PanelStatus title="Carregando projetos…" />
 
 function SessionRoutes() {
@@ -22,7 +24,7 @@ function SessionRoutes() {
   const onLogin = /^\/admin\/login\/*$/i.test(location.pathname)
   const admin = session.data?.admin
 
-  if (session.isPending || (!session.isFetchedAfterMount && session.isFetching)) {
+  if (session.isPending || (!session.isFetchedAfterMount && session.isFetching) || (session.data?.rechecking && !session.isError)) {
     return (
       <LoginLayout>
         <PanelStatus title="Verificando sessão" />
@@ -71,9 +73,11 @@ function SessionRoutes() {
         />
       }>
         <Route index element={<Dashboard admin={admin} />} />
+        <Route path="categories" element={<Suspense fallback={<PanelStatus title="Carregando categorias…" />}><CategoriesPage /></Suspense>} />
         <Route path="projects" element={<Suspense fallback={projectsFallback}><ProjectsList /></Suspense>} />
         <Route path="projects/new" element={<Suspense fallback={projectsFallback}><ProjectEditor creating /></Suspense>} />
         <Route path="projects/:id" element={<Suspense fallback={projectsFallback}><ProjectEditor /></Suspense>} />
+        <Route path="projects/:id/images" element={<Suspense fallback={projectsFallback}><GalleryPage /></Suspense>} />
         <Route
           path="*"
           element={

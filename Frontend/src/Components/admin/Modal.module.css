@@ -35,3 +35,5 @@
   white-space: nowrap;
 }
 @keyframes appear { from { opacity: 0; transform: translateY(0.25rem); } }
+
+.wide { width: min(68rem, calc(100% - 1.25rem)); }

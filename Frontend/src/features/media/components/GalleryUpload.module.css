@@ -1,0 +1,52 @@
+.upload { display: grid; gap: 0.8rem; margin-bottom: 1.9rem; }
+.drop {
+  display: grid;
+  min-height: 12rem;
+  justify-items: center;
+  align-content: center;
+  gap: 0.55rem;
+  padding: 1.25rem;
+  background: var(--surface);
+  color: var(--accent);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  text-align: center;
+  transition: background-color var(--transition), border-color var(--transition);
+}
+.drop[data-dragging="true"] { background: var(--tint); border-color: var(--focus); }
+.drop h2 { margin: 0; color: var(--ink); font-size: 1.15rem; letter-spacing: -0.025em; }
+.drop p, .hint { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.drop button { margin-top: 0.2rem; min-height: 2.7rem; }
+.queue { padding: clamp(0.9rem, 2vw, 1.35rem); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.queueHeader, .queueActions, .send, .transfer > div, .recovery {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+}
+.queueHeader h2 { margin: 0; font-size: 1.15rem; letter-spacing: -0.025em; }
+.queueHeader p, .fileName p, .transfer p, .recovery p { margin: 0; color: var(--muted); font-size: 0.85rem; }
+.queueActions { align-items: flex-end; gap: 0.6rem; }
+.queueActions label { display: grid; gap: 0.2rem; font-size: 0.82rem; }
+.queueActions button, .transfer button, .recovery button { min-height: 2.75rem; }
+.files { list-style: none; display: grid; padding: 0; margin: 0.95rem 0; }
+.file { display: grid; gap: 0.55rem; border-top: 1px solid var(--line); padding-block: 0.85rem; }
+.fileHeader { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr) auto; align-items: center; gap: 0.65rem; }
+.fileName strong { overflow-wrap: anywhere; font-size: 0.94rem; }
+.preview { aspect-ratio: 1.2; overflow: hidden; border-radius: var(--radius-small); background: var(--tint); }
+.preview img, .previewIcon { display: grid; width: 100%; height: 100%; place-items: center; color: var(--muted); object-fit: contain; }
+.fields { display: grid; grid-template-columns: minmax(8rem, 0.65fr) minmax(0, 1fr) minmax(0, 1fr); gap: 0.6rem; }
+.fields label { min-width: 0; display: grid; align-content: start; gap: 0.25rem; font-size: 0.85rem; font-weight: 620; }
+.fields input[aria-invalid="true"] { border-color: var(--error); }
+.fieldError, .send p { color: var(--error); font-size: 0.83rem; margin: 0; }
+.send { justify-content: flex-end; }
+.send p { margin-inline-end: auto; }
+.transfer, .recovery { padding: 0.9rem; background: var(--tint); border-radius: var(--radius-small); }
+.transfer strong { font-size: 0.93rem; }
+.transfer progress { display: block; width: 100%; height: 0.8rem; margin: 0.65rem 0; accent-color: var(--accent); }
+.recovery { justify-content: flex-start; }
+.recovery p { width: 100%; }
+@media (max-width: 690px) {
+  .fields { grid-template-columns: minmax(0, 1fr); }
+}

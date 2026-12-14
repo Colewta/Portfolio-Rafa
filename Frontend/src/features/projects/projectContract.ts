@@ -1,9 +1,10 @@
 import { z } from 'zod'
+import { categorySummarySchema } from '../categories/categoryContract'
+export { maximumOrder, slugPattern } from '../categories/categoryContract'
+export type { Category } from '../categories/categoryContract'
 
 export const statuses = ['DRAFT', 'PUBLISHED', 'ARCHIVED'] as const
 export const sorts = ['manual', 'newest', 'oldest', 'title'] as const
-export const maximumOrder = 2_147_483_647
-export const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 export const resourceId = /^[a-zA-Z0-9_-]{1,128}$/
 
 export const statusLabels = { DRAFT: 'Rascunho', PUBLISHED: 'Publicado', ARCHIVED: 'Arquivado' }
@@ -11,7 +12,6 @@ export const sortLabels = {
   manual: 'Ordem manual', newest: 'Publicação mais recente', oldest: 'Publicação mais antiga', title: 'Título (A–Z)',
 }
 
-const category = z.object({ id: z.string(), name: z.string(), slug: z.string() })
 const cover = z.object({
   id: z.string(),
   url: z.string(),
@@ -31,7 +31,7 @@ const projectSummary = z.object({
   location: z.string().nullable(),
   year: z.number().nullable(),
   featured: z.boolean(),
-  category,
+  category: categorySummarySchema,
   status: z.enum(statuses),
   sortOrder: z.number(),
   imageCount: z.number(),
@@ -46,11 +46,9 @@ export const projectsResponse = z.object({
   pagination: z.object({ page: z.number(), limit: z.number(), total: z.number(), totalPages: z.number() }),
 })
 export const projectResponse = z.object({ data: projectSummary.extend({ description: z.string().nullable() }) })
-export const categoriesResponse = z.object({ data: z.array(category) })
 
 export type ProjectSummary = z.infer<typeof projectSummary>
 export type Project = z.infer<typeof projectResponse>['data']
-export type Category = z.infer<typeof category>
 export type ProjectStatus = ProjectSummary['status']
 export type ProjectSort = typeof sorts[number]
 export type ProjectTransition = 'publish' | 'unpublish' | 'archive'
