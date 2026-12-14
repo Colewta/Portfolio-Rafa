@@ -14,6 +14,7 @@ const originSchema = z.string().trim()
 const defaultOrigins = ["http://localhost:5173"];
 const localHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const minute = 60_000;
+const MiB = 1024 * 1024;
 
 function boundedInteger(minimum: number, maximum: number, fallback: number) {
   return z.string().trim().regex(/^\d+$/).transform(Number)
@@ -28,6 +29,15 @@ function requiresSecureCookie(environment: string, origins: string[]) {
 }
 
 export const envSchema = z.object({
+  STORAGE_LOCAL_PATH: z.string().trim().min(1).max(1024).regex(/^[^\u0000-\u001f]+$/).default("./storage"),
+  STORAGE_MIN_FREE_MB: boundedInteger(1, 16_384, 256),
+  STORAGE_TEMP_FILE_TTL_HOURS: boundedInteger(1, 720, 24),
+  UPLOAD_MAX_FILE_SIZE_MB: boundedInteger(1, 100, 25),
+  UPLOAD_MAX_FILES: boundedInteger(1, 8, 4),
+  UPLOAD_MAX_TOTAL_SIZE_MB: boundedInteger(1, 400, 100),
+  IMAGE_MAX_PIXELS: boundedInteger(1, 100_000_000, 50_000_000),
+  IMAGE_MAX_DIMENSION: boundedInteger(1, 16_000, 12_000),
+  IMAGE_PROCESSING_CONCURRENCY: boundedInteger(1, 4, 2),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: boundedInteger(1, 65_535, 3000),
   DATABASE_URL: databaseUrlSchema,
@@ -58,6 +68,12 @@ export const envSchema = z.object({
     });
   }
 
+  if (env.UPLOAD_MAX_TOTAL_SIZE_MB < env.UPLOAD_MAX_FILE_SIZE_MB) {
+    context.addIssue({
+      code: "custom", path: ["UPLOAD_MAX_TOTAL_SIZE_MB"], message: "O limite do lote deve cobrir pelo menos um arquivo.",
+    });
+  }
+
   const name = env.SESSION_COOKIE_NAME ?? "";
   const secure = requiresSecureCookie(env.NODE_ENV, env.FRONTEND_ORIGIN ?? defaultOrigins);
   if (/^__(host|http)-/i.test(name) || (!secure && /^__secure-/i.test(name))) {
@@ -77,6 +93,17 @@ export const envSchema = z.object({
     databaseUrl: env.DATABASE_URL,
     frontendOrigins,
     logLevel: env.LOG_LEVEL,
+    media: {
+      storagePath: env.STORAGE_LOCAL_PATH,
+      minFreeBytes: env.STORAGE_MIN_FREE_MB * MiB,
+      tempTtlMs: env.STORAGE_TEMP_FILE_TTL_HOURS * 60 * minute,
+      maxFileBytes: env.UPLOAD_MAX_FILE_SIZE_MB * MiB,
+      maxFiles: env.UPLOAD_MAX_FILES,
+      maxTotalBytes: env.UPLOAD_MAX_TOTAL_SIZE_MB * MiB,
+      maxPixels: env.IMAGE_MAX_PIXELS,
+      maxDimension: env.IMAGE_MAX_DIMENSION,
+      concurrency: env.IMAGE_PROCESSING_CONCURRENCY,
+    },
     auth: {
       session: {
         cookieName: env.SESSION_COOKIE_NAME ?? (secure ? "__Secure-portfolio_session" : "portfolio_session"),

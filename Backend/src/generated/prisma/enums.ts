@@ -30,3 +30,30 @@ export const ProjectImageType = {
 } as const
 
 export type ProjectImageType = (typeof ProjectImageType)[keyof typeof ProjectImageType]
+
+
+export const ImageVariantKind = {
+  THUMBNAIL: 'THUMBNAIL',
+  MEDIUM: 'MEDIUM',
+  LARGE: 'LARGE'
+} as const
+
+export type ImageVariantKind = (typeof ImageVariantKind)[keyof typeof ImageVariantKind]
+
+
+export const ImageProcessingProfile = {
+  VISUAL: 'VISUAL',
+  TECHNICAL: 'TECHNICAL'
+} as const
+
+export type ImageProcessingProfile = (typeof ImageProcessingProfile)[keyof typeof ImageProcessingProfile]
+
+
+export const ProfessionalAvailability = {
+  AVAILABLE: 'AVAILABLE',
+  LIMITED: 'LIMITED',
+  UNAVAILABLE: 'UNAVAILABLE',
+  UNSPECIFIED: 'UNSPECIFIED'
+} as const
+
+export type ProfessionalAvailability = (typeof ProfessionalAvailability)[keyof typeof ProfessionalAvailability]

@@ -222,6 +222,13 @@ export type EnumProjectImageTypeFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumProjectImageTypeFilter<$PrismaModel> | $Enums.ProjectImageType
 }
 
+export type EnumImageProcessingProfileNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.ImageProcessingProfile | Prisma.EnumImageProcessingProfileFieldRefInput<$PrismaModel> | null
+  in?: $Enums.ImageProcessingProfile[] | null
+  notIn?: $Enums.ImageProcessingProfile[] | null
+  not?: Prisma.NestedEnumImageProcessingProfileNullableFilter<$PrismaModel> | $Enums.ImageProcessingProfile | null
+}
+
 export type EnumProjectImageTypeWithAggregatesFilter<$PrismaModel = never> = {
   equals?: $Enums.ProjectImageType | Prisma.EnumProjectImageTypeFieldRefInput<$PrismaModel>
   in?: $Enums.ProjectImageType[]
@@ -230,6 +237,50 @@ export type EnumProjectImageTypeWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumProjectImageTypeFilter<$PrismaModel>
   _max?: Prisma.NestedEnumProjectImageTypeFilter<$PrismaModel>
+}
+
+export type EnumImageProcessingProfileNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ImageProcessingProfile | Prisma.EnumImageProcessingProfileFieldRefInput<$PrismaModel> | null
+  in?: $Enums.ImageProcessingProfile[] | null
+  notIn?: $Enums.ImageProcessingProfile[] | null
+  not?: Prisma.NestedEnumImageProcessingProfileNullableWithAggregatesFilter<$PrismaModel> | $Enums.ImageProcessingProfile | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumImageProcessingProfileNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumImageProcessingProfileNullableFilter<$PrismaModel>
+}
+
+export type EnumImageVariantKindFilter<$PrismaModel = never> = {
+  equals?: $Enums.ImageVariantKind | Prisma.EnumImageVariantKindFieldRefInput<$PrismaModel>
+  in?: $Enums.ImageVariantKind[]
+  notIn?: $Enums.ImageVariantKind[]
+  not?: Prisma.NestedEnumImageVariantKindFilter<$PrismaModel> | $Enums.ImageVariantKind
+}
+
+export type EnumImageVariantKindWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ImageVariantKind | Prisma.EnumImageVariantKindFieldRefInput<$PrismaModel>
+  in?: $Enums.ImageVariantKind[]
+  notIn?: $Enums.ImageVariantKind[]
+  not?: Prisma.NestedEnumImageVariantKindWithAggregatesFilter<$PrismaModel> | $Enums.ImageVariantKind
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumImageVariantKindFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumImageVariantKindFilter<$PrismaModel>
+}
+
+export type EnumProfessionalAvailabilityFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProfessionalAvailability | Prisma.EnumProfessionalAvailabilityFieldRefInput<$PrismaModel>
+  in?: $Enums.ProfessionalAvailability[]
+  notIn?: $Enums.ProfessionalAvailability[]
+  not?: Prisma.NestedEnumProfessionalAvailabilityFilter<$PrismaModel> | $Enums.ProfessionalAvailability
+}
+
+export type EnumProfessionalAvailabilityWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProfessionalAvailability | Prisma.EnumProfessionalAvailabilityFieldRefInput<$PrismaModel>
+  in?: $Enums.ProfessionalAvailability[]
+  notIn?: $Enums.ProfessionalAvailability[]
+  not?: Prisma.NestedEnumProfessionalAvailabilityWithAggregatesFilter<$PrismaModel> | $Enums.ProfessionalAvailability
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumProfessionalAvailabilityFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumProfessionalAvailabilityFilter<$PrismaModel>
 }
 
 export type NestedStringFilter<$PrismaModel = never> = {
@@ -457,6 +508,13 @@ export type NestedEnumProjectImageTypeFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumProjectImageTypeFilter<$PrismaModel> | $Enums.ProjectImageType
 }
 
+export type NestedEnumImageProcessingProfileNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.ImageProcessingProfile | Prisma.EnumImageProcessingProfileFieldRefInput<$PrismaModel> | null
+  in?: $Enums.ImageProcessingProfile[] | null
+  notIn?: $Enums.ImageProcessingProfile[] | null
+  not?: Prisma.NestedEnumImageProcessingProfileNullableFilter<$PrismaModel> | $Enums.ImageProcessingProfile | null
+}
+
 export type NestedEnumProjectImageTypeWithAggregatesFilter<$PrismaModel = never> = {
   equals?: $Enums.ProjectImageType | Prisma.EnumProjectImageTypeFieldRefInput<$PrismaModel>
   in?: $Enums.ProjectImageType[]
@@ -465,6 +523,50 @@ export type NestedEnumProjectImageTypeWithAggregatesFilter<$PrismaModel = never>
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumProjectImageTypeFilter<$PrismaModel>
   _max?: Prisma.NestedEnumProjectImageTypeFilter<$PrismaModel>
+}
+
+export type NestedEnumImageProcessingProfileNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ImageProcessingProfile | Prisma.EnumImageProcessingProfileFieldRefInput<$PrismaModel> | null
+  in?: $Enums.ImageProcessingProfile[] | null
+  notIn?: $Enums.ImageProcessingProfile[] | null
+  not?: Prisma.NestedEnumImageProcessingProfileNullableWithAggregatesFilter<$PrismaModel> | $Enums.ImageProcessingProfile | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumImageProcessingProfileNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumImageProcessingProfileNullableFilter<$PrismaModel>
+}
+
+export type NestedEnumImageVariantKindFilter<$PrismaModel = never> = {
+  equals?: $Enums.ImageVariantKind | Prisma.EnumImageVariantKindFieldRefInput<$PrismaModel>
+  in?: $Enums.ImageVariantKind[]
+  notIn?: $Enums.ImageVariantKind[]
+  not?: Prisma.NestedEnumImageVariantKindFilter<$PrismaModel> | $Enums.ImageVariantKind
+}
+
+export type NestedEnumImageVariantKindWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ImageVariantKind | Prisma.EnumImageVariantKindFieldRefInput<$PrismaModel>
+  in?: $Enums.ImageVariantKind[]
+  notIn?: $Enums.ImageVariantKind[]
+  not?: Prisma.NestedEnumImageVariantKindWithAggregatesFilter<$PrismaModel> | $Enums.ImageVariantKind
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumImageVariantKindFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumImageVariantKindFilter<$PrismaModel>
+}
+
+export type NestedEnumProfessionalAvailabilityFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProfessionalAvailability | Prisma.EnumProfessionalAvailabilityFieldRefInput<$PrismaModel>
+  in?: $Enums.ProfessionalAvailability[]
+  notIn?: $Enums.ProfessionalAvailability[]
+  not?: Prisma.NestedEnumProfessionalAvailabilityFilter<$PrismaModel> | $Enums.ProfessionalAvailability
+}
+
+export type NestedEnumProfessionalAvailabilityWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProfessionalAvailability | Prisma.EnumProfessionalAvailabilityFieldRefInput<$PrismaModel>
+  in?: $Enums.ProfessionalAvailability[]
+  notIn?: $Enums.ProfessionalAvailability[]
+  not?: Prisma.NestedEnumProfessionalAvailabilityWithAggregatesFilter<$PrismaModel> | $Enums.ProfessionalAvailability
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumProfessionalAvailabilityFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumProfessionalAvailabilityFilter<$PrismaModel>
 }
 
 

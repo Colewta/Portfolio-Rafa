@@ -2,8 +2,8 @@ import { z } from "zod";
 import { ProjectStatus } from "../generated/prisma/enums.js";
 import { projectsQuerySchema, slugSchema } from "./portfolio.schema.js";
 
-const resourceId = z.string().max(128).regex(/^[a-zA-Z0-9_-]+$/);
-const sortOrder = z.number().int().min(0).max(2_147_483_647);
+export const resourceId = z.string().max(128).regex(/^[a-zA-Z0-9_-]+$/);
+export const sortOrder = z.number().int().min(0).max(2_147_483_647);
 const contentText = (maximum: number) => z.string().trim().min(1).max(maximum);
 
 export const projectTitleSchema = contentText(180);

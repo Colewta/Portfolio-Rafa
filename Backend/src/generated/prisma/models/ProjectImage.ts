@@ -30,12 +30,14 @@ export type ProjectImageAvgAggregateOutputType = {
   width: number | null
   height: number | null
   sortOrder: number | null
+  originalSizeBytes: number | null
 }
 
 export type ProjectImageSumAggregateOutputType = {
   width: number | null
   height: number | null
   sortOrder: number | null
+  originalSizeBytes: number | null
 }
 
 export type ProjectImageMinAggregateOutputType = {
@@ -51,6 +53,10 @@ export type ProjectImageMinAggregateOutputType = {
   isCover: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
+  originalStorageKey: string | null
+  originalFormat: string | null
+  originalSizeBytes: number | null
+  processingProfile: $Enums.ImageProcessingProfile | null
 }
 
 export type ProjectImageMaxAggregateOutputType = {
@@ -66,6 +72,10 @@ export type ProjectImageMaxAggregateOutputType = {
   isCover: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
+  originalStorageKey: string | null
+  originalFormat: string | null
+  originalSizeBytes: number | null
+  processingProfile: $Enums.ImageProcessingProfile | null
 }
 
 export type ProjectImageCountAggregateOutputType = {
@@ -81,6 +91,10 @@ export type ProjectImageCountAggregateOutputType = {
   isCover: number
   createdAt: number
   updatedAt: number
+  originalStorageKey: number
+  originalFormat: number
+  originalSizeBytes: number
+  processingProfile: number
   _all: number
 }
 
@@ -89,12 +103,14 @@ export type ProjectImageAvgAggregateInputType = {
   width?: true
   height?: true
   sortOrder?: true
+  originalSizeBytes?: true
 }
 
 export type ProjectImageSumAggregateInputType = {
   width?: true
   height?: true
   sortOrder?: true
+  originalSizeBytes?: true
 }
 
 export type ProjectImageMinAggregateInputType = {
@@ -110,6 +126,10 @@ export type ProjectImageMinAggregateInputType = {
   isCover?: true
   createdAt?: true
   updatedAt?: true
+  originalStorageKey?: true
+  originalFormat?: true
+  originalSizeBytes?: true
+  processingProfile?: true
 }
 
 export type ProjectImageMaxAggregateInputType = {
@@ -125,6 +145,10 @@ export type ProjectImageMaxAggregateInputType = {
   isCover?: true
   createdAt?: true
   updatedAt?: true
+  originalStorageKey?: true
+  originalFormat?: true
+  originalSizeBytes?: true
+  processingProfile?: true
 }
 
 export type ProjectImageCountAggregateInputType = {
@@ -140,6 +164,10 @@ export type ProjectImageCountAggregateInputType = {
   isCover?: true
   createdAt?: true
   updatedAt?: true
+  originalStorageKey?: true
+  originalFormat?: true
+  originalSizeBytes?: true
+  processingProfile?: true
   _all?: true
 }
 
@@ -242,6 +270,10 @@ export type ProjectImageGroupByOutputType = {
   isCover: boolean
   createdAt: Date
   updatedAt: Date
+  originalStorageKey: string | null
+  originalFormat: string | null
+  originalSizeBytes: number | null
+  processingProfile: $Enums.ImageProcessingProfile | null
   _count: ProjectImageCountAggregateOutputType | null
   _avg: ProjectImageAvgAggregateOutputType | null
   _sum: ProjectImageSumAggregateOutputType | null
@@ -280,7 +312,12 @@ export type ProjectImageWhereInput = {
   isCover?: Prisma.BoolFilter<"ProjectImage"> | boolean
   createdAt?: Prisma.DateTimeFilter<"ProjectImage"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"ProjectImage"> | Date | string
+  originalStorageKey?: Prisma.StringNullableFilter<"ProjectImage"> | string | null
+  originalFormat?: Prisma.StringNullableFilter<"ProjectImage"> | string | null
+  originalSizeBytes?: Prisma.IntNullableFilter<"ProjectImage"> | number | null
+  processingProfile?: Prisma.EnumImageProcessingProfileNullableFilter<"ProjectImage"> | $Enums.ImageProcessingProfile | null
   project?: Prisma.XOR<Prisma.ProjectScalarRelationFilter, Prisma.ProjectWhereInput>
+  variants?: Prisma.ProjectImageVariantListRelationFilter
 }
 
 export type ProjectImageOrderByWithRelationInput = {
@@ -296,12 +333,18 @@ export type ProjectImageOrderByWithRelationInput = {
   isCover?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  originalStorageKey?: Prisma.SortOrderInput | Prisma.SortOrder
+  originalFormat?: Prisma.SortOrderInput | Prisma.SortOrder
+  originalSizeBytes?: Prisma.SortOrderInput | Prisma.SortOrder
+  processingProfile?: Prisma.SortOrderInput | Prisma.SortOrder
   project?: Prisma.ProjectOrderByWithRelationInput
+  variants?: Prisma.ProjectImageVariantOrderByRelationAggregateInput
 }
 
 export type ProjectImageWhereUniqueInput = Prisma.AtLeast<{
   id?: string
   projectId?: string
+  originalStorageKey?: string
   AND?: Prisma.ProjectImageWhereInput | Prisma.ProjectImageWhereInput[]
   OR?: Prisma.ProjectImageWhereInput[]
   NOT?: Prisma.ProjectImageWhereInput | Prisma.ProjectImageWhereInput[]
@@ -315,8 +358,12 @@ export type ProjectImageWhereUniqueInput = Prisma.AtLeast<{
   isCover?: Prisma.BoolFilter<"ProjectImage"> | boolean
   createdAt?: Prisma.DateTimeFilter<"ProjectImage"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"ProjectImage"> | Date | string
+  originalFormat?: Prisma.StringNullableFilter<"ProjectImage"> | string | null
+  originalSizeBytes?: Prisma.IntNullableFilter<"ProjectImage"> | number | null
+  processingProfile?: Prisma.EnumImageProcessingProfileNullableFilter<"ProjectImage"> | $Enums.ImageProcessingProfile | null
   project?: Prisma.XOR<Prisma.ProjectScalarRelationFilter, Prisma.ProjectWhereInput>
-}, "id" | "projectId">
+  variants?: Prisma.ProjectImageVariantListRelationFilter
+}, "id" | "originalStorageKey" | "projectId">
 
 export type ProjectImageOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -331,6 +378,10 @@ export type ProjectImageOrderByWithAggregationInput = {
   isCover?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  originalStorageKey?: Prisma.SortOrderInput | Prisma.SortOrder
+  originalFormat?: Prisma.SortOrderInput | Prisma.SortOrder
+  originalSizeBytes?: Prisma.SortOrderInput | Prisma.SortOrder
+  processingProfile?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.ProjectImageCountOrderByAggregateInput
   _avg?: Prisma.ProjectImageAvgOrderByAggregateInput
   _max?: Prisma.ProjectImageMaxOrderByAggregateInput
@@ -354,6 +405,10 @@ export type ProjectImageScalarWhereWithAggregatesInput = {
   isCover?: Prisma.BoolWithAggregatesFilter<"ProjectImage"> | boolean
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"ProjectImage"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"ProjectImage"> | Date | string
+  originalStorageKey?: Prisma.StringNullableWithAggregatesFilter<"ProjectImage"> | string | null
+  originalFormat?: Prisma.StringNullableWithAggregatesFilter<"ProjectImage"> | string | null
+  originalSizeBytes?: Prisma.IntNullableWithAggregatesFilter<"ProjectImage"> | number | null
+  processingProfile?: Prisma.EnumImageProcessingProfileNullableWithAggregatesFilter<"ProjectImage"> | $Enums.ImageProcessingProfile | null
 }
 
 export type ProjectImageCreateInput = {
@@ -368,7 +423,12 @@ export type ProjectImageCreateInput = {
   isCover?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  originalStorageKey?: string | null
+  originalFormat?: string | null
+  originalSizeBytes?: number | null
+  processingProfile?: $Enums.ImageProcessingProfile | null
   project: Prisma.ProjectCreateNestedOneWithoutImagesInput
+  variants?: Prisma.ProjectImageVariantCreateNestedManyWithoutImageInput
 }
 
 export type ProjectImageUncheckedCreateInput = {
@@ -384,6 +444,11 @@ export type ProjectImageUncheckedCreateInput = {
   isCover?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  originalStorageKey?: string | null
+  originalFormat?: string | null
+  originalSizeBytes?: number | null
+  processingProfile?: $Enums.ImageProcessingProfile | null
+  variants?: Prisma.ProjectImageVariantUncheckedCreateNestedManyWithoutImageInput
 }
 
 export type ProjectImageUpdateInput = {
@@ -398,7 +463,12 @@ export type ProjectImageUpdateInput = {
   isCover?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  originalStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  processingProfile?: Prisma.NullableEnumImageProcessingProfileFieldUpdateOperationsInput | $Enums.ImageProcessingProfile | null
   project?: Prisma.ProjectUpdateOneRequiredWithoutImagesNestedInput
+  variants?: Prisma.ProjectImageVariantUpdateManyWithoutImageNestedInput
 }
 
 export type ProjectImageUncheckedUpdateInput = {
@@ -414,6 +484,11 @@ export type ProjectImageUncheckedUpdateInput = {
   isCover?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  originalStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  processingProfile?: Prisma.NullableEnumImageProcessingProfileFieldUpdateOperationsInput | $Enums.ImageProcessingProfile | null
+  variants?: Prisma.ProjectImageVariantUncheckedUpdateManyWithoutImageNestedInput
 }
 
 export type ProjectImageCreateManyInput = {
@@ -429,6 +504,10 @@ export type ProjectImageCreateManyInput = {
   isCover?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  originalStorageKey?: string | null
+  originalFormat?: string | null
+  originalSizeBytes?: number | null
+  processingProfile?: $Enums.ImageProcessingProfile | null
 }
 
 export type ProjectImageUpdateManyMutationInput = {
@@ -443,6 +522,10 @@ export type ProjectImageUpdateManyMutationInput = {
   isCover?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  originalStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  processingProfile?: Prisma.NullableEnumImageProcessingProfileFieldUpdateOperationsInput | $Enums.ImageProcessingProfile | null
 }
 
 export type ProjectImageUncheckedUpdateManyInput = {
@@ -458,6 +541,10 @@ export type ProjectImageUncheckedUpdateManyInput = {
   isCover?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  originalStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  processingProfile?: Prisma.NullableEnumImageProcessingProfileFieldUpdateOperationsInput | $Enums.ImageProcessingProfile | null
 }
 
 export type ProjectImageListRelationFilter = {
@@ -483,12 +570,17 @@ export type ProjectImageCountOrderByAggregateInput = {
   isCover?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  originalStorageKey?: Prisma.SortOrder
+  originalFormat?: Prisma.SortOrder
+  originalSizeBytes?: Prisma.SortOrder
+  processingProfile?: Prisma.SortOrder
 }
 
 export type ProjectImageAvgOrderByAggregateInput = {
   width?: Prisma.SortOrder
   height?: Prisma.SortOrder
   sortOrder?: Prisma.SortOrder
+  originalSizeBytes?: Prisma.SortOrder
 }
 
 export type ProjectImageMaxOrderByAggregateInput = {
@@ -504,6 +596,10 @@ export type ProjectImageMaxOrderByAggregateInput = {
   isCover?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  originalStorageKey?: Prisma.SortOrder
+  originalFormat?: Prisma.SortOrder
+  originalSizeBytes?: Prisma.SortOrder
+  processingProfile?: Prisma.SortOrder
 }
 
 export type ProjectImageMinOrderByAggregateInput = {
@@ -519,12 +615,22 @@ export type ProjectImageMinOrderByAggregateInput = {
   isCover?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  originalStorageKey?: Prisma.SortOrder
+  originalFormat?: Prisma.SortOrder
+  originalSizeBytes?: Prisma.SortOrder
+  processingProfile?: Prisma.SortOrder
 }
 
 export type ProjectImageSumOrderByAggregateInput = {
   width?: Prisma.SortOrder
   height?: Prisma.SortOrder
   sortOrder?: Prisma.SortOrder
+  originalSizeBytes?: Prisma.SortOrder
+}
+
+export type ProjectImageScalarRelationFilter = {
+  is?: Prisma.ProjectImageWhereInput
+  isNot?: Prisma.ProjectImageWhereInput
 }
 
 export type ProjectImageCreateNestedManyWithoutProjectInput = {
@@ -573,6 +679,24 @@ export type EnumProjectImageTypeFieldUpdateOperationsInput = {
   set?: $Enums.ProjectImageType
 }
 
+export type NullableEnumImageProcessingProfileFieldUpdateOperationsInput = {
+  set?: $Enums.ImageProcessingProfile | null
+}
+
+export type ProjectImageCreateNestedOneWithoutVariantsInput = {
+  create?: Prisma.XOR<Prisma.ProjectImageCreateWithoutVariantsInput, Prisma.ProjectImageUncheckedCreateWithoutVariantsInput>
+  connectOrCreate?: Prisma.ProjectImageCreateOrConnectWithoutVariantsInput
+  connect?: Prisma.ProjectImageWhereUniqueInput
+}
+
+export type ProjectImageUpdateOneRequiredWithoutVariantsNestedInput = {
+  create?: Prisma.XOR<Prisma.ProjectImageCreateWithoutVariantsInput, Prisma.ProjectImageUncheckedCreateWithoutVariantsInput>
+  connectOrCreate?: Prisma.ProjectImageCreateOrConnectWithoutVariantsInput
+  upsert?: Prisma.ProjectImageUpsertWithoutVariantsInput
+  connect?: Prisma.ProjectImageWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ProjectImageUpdateToOneWithWhereWithoutVariantsInput, Prisma.ProjectImageUpdateWithoutVariantsInput>, Prisma.ProjectImageUncheckedUpdateWithoutVariantsInput>
+}
+
 export type ProjectImageCreateWithoutProjectInput = {
   id?: string
   url: string
@@ -585,6 +709,11 @@ export type ProjectImageCreateWithoutProjectInput = {
   isCover?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  originalStorageKey?: string | null
+  originalFormat?: string | null
+  originalSizeBytes?: number | null
+  processingProfile?: $Enums.ImageProcessingProfile | null
+  variants?: Prisma.ProjectImageVariantCreateNestedManyWithoutImageInput
 }
 
 export type ProjectImageUncheckedCreateWithoutProjectInput = {
@@ -599,6 +728,11 @@ export type ProjectImageUncheckedCreateWithoutProjectInput = {
   isCover?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  originalStorageKey?: string | null
+  originalFormat?: string | null
+  originalSizeBytes?: number | null
+  processingProfile?: $Enums.ImageProcessingProfile | null
+  variants?: Prisma.ProjectImageVariantUncheckedCreateNestedManyWithoutImageInput
 }
 
 export type ProjectImageCreateOrConnectWithoutProjectInput = {
@@ -642,6 +776,102 @@ export type ProjectImageScalarWhereInput = {
   isCover?: Prisma.BoolFilter<"ProjectImage"> | boolean
   createdAt?: Prisma.DateTimeFilter<"ProjectImage"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"ProjectImage"> | Date | string
+  originalStorageKey?: Prisma.StringNullableFilter<"ProjectImage"> | string | null
+  originalFormat?: Prisma.StringNullableFilter<"ProjectImage"> | string | null
+  originalSizeBytes?: Prisma.IntNullableFilter<"ProjectImage"> | number | null
+  processingProfile?: Prisma.EnumImageProcessingProfileNullableFilter<"ProjectImage"> | $Enums.ImageProcessingProfile | null
+}
+
+export type ProjectImageCreateWithoutVariantsInput = {
+  id?: string
+  url: string
+  alt: string
+  caption?: string | null
+  type: $Enums.ProjectImageType
+  width?: number | null
+  height?: number | null
+  sortOrder?: number
+  isCover?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  originalStorageKey?: string | null
+  originalFormat?: string | null
+  originalSizeBytes?: number | null
+  processingProfile?: $Enums.ImageProcessingProfile | null
+  project: Prisma.ProjectCreateNestedOneWithoutImagesInput
+}
+
+export type ProjectImageUncheckedCreateWithoutVariantsInput = {
+  id?: string
+  projectId: string
+  url: string
+  alt: string
+  caption?: string | null
+  type: $Enums.ProjectImageType
+  width?: number | null
+  height?: number | null
+  sortOrder?: number
+  isCover?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  originalStorageKey?: string | null
+  originalFormat?: string | null
+  originalSizeBytes?: number | null
+  processingProfile?: $Enums.ImageProcessingProfile | null
+}
+
+export type ProjectImageCreateOrConnectWithoutVariantsInput = {
+  where: Prisma.ProjectImageWhereUniqueInput
+  create: Prisma.XOR<Prisma.ProjectImageCreateWithoutVariantsInput, Prisma.ProjectImageUncheckedCreateWithoutVariantsInput>
+}
+
+export type ProjectImageUpsertWithoutVariantsInput = {
+  update: Prisma.XOR<Prisma.ProjectImageUpdateWithoutVariantsInput, Prisma.ProjectImageUncheckedUpdateWithoutVariantsInput>
+  create: Prisma.XOR<Prisma.ProjectImageCreateWithoutVariantsInput, Prisma.ProjectImageUncheckedCreateWithoutVariantsInput>
+  where?: Prisma.ProjectImageWhereInput
+}
+
+export type ProjectImageUpdateToOneWithWhereWithoutVariantsInput = {
+  where?: Prisma.ProjectImageWhereInput
+  data: Prisma.XOR<Prisma.ProjectImageUpdateWithoutVariantsInput, Prisma.ProjectImageUncheckedUpdateWithoutVariantsInput>
+}
+
+export type ProjectImageUpdateWithoutVariantsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  url?: Prisma.StringFieldUpdateOperationsInput | string
+  alt?: Prisma.StringFieldUpdateOperationsInput | string
+  caption?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  type?: Prisma.EnumProjectImageTypeFieldUpdateOperationsInput | $Enums.ProjectImageType
+  width?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  height?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  isCover?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  originalStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  processingProfile?: Prisma.NullableEnumImageProcessingProfileFieldUpdateOperationsInput | $Enums.ImageProcessingProfile | null
+  project?: Prisma.ProjectUpdateOneRequiredWithoutImagesNestedInput
+}
+
+export type ProjectImageUncheckedUpdateWithoutVariantsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  projectId?: Prisma.StringFieldUpdateOperationsInput | string
+  url?: Prisma.StringFieldUpdateOperationsInput | string
+  alt?: Prisma.StringFieldUpdateOperationsInput | string
+  caption?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  type?: Prisma.EnumProjectImageTypeFieldUpdateOperationsInput | $Enums.ProjectImageType
+  width?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  height?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  isCover?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  originalStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  processingProfile?: Prisma.NullableEnumImageProcessingProfileFieldUpdateOperationsInput | $Enums.ImageProcessingProfile | null
 }
 
 export type ProjectImageCreateManyProjectInput = {
@@ -656,6 +886,10 @@ export type ProjectImageCreateManyProjectInput = {
   isCover?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  originalStorageKey?: string | null
+  originalFormat?: string | null
+  originalSizeBytes?: number | null
+  processingProfile?: $Enums.ImageProcessingProfile | null
 }
 
 export type ProjectImageUpdateWithoutProjectInput = {
@@ -670,6 +904,11 @@ export type ProjectImageUpdateWithoutProjectInput = {
   isCover?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  originalStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  processingProfile?: Prisma.NullableEnumImageProcessingProfileFieldUpdateOperationsInput | $Enums.ImageProcessingProfile | null
+  variants?: Prisma.ProjectImageVariantUpdateManyWithoutImageNestedInput
 }
 
 export type ProjectImageUncheckedUpdateWithoutProjectInput = {
@@ -684,6 +923,11 @@ export type ProjectImageUncheckedUpdateWithoutProjectInput = {
   isCover?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  originalStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  processingProfile?: Prisma.NullableEnumImageProcessingProfileFieldUpdateOperationsInput | $Enums.ImageProcessingProfile | null
+  variants?: Prisma.ProjectImageVariantUncheckedUpdateManyWithoutImageNestedInput
 }
 
 export type ProjectImageUncheckedUpdateManyWithoutProjectInput = {
@@ -698,8 +942,41 @@ export type ProjectImageUncheckedUpdateManyWithoutProjectInput = {
   isCover?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  originalStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  processingProfile?: Prisma.NullableEnumImageProcessingProfileFieldUpdateOperationsInput | $Enums.ImageProcessingProfile | null
 }
 
+
+/**
+ * Count Type ProjectImageCountOutputType
+ */
+
+export type ProjectImageCountOutputType = {
+  variants: number
+}
+
+export type ProjectImageCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  variants?: boolean | ProjectImageCountOutputTypeCountVariantsArgs
+}
+
+/**
+ * ProjectImageCountOutputType without action
+ */
+export type ProjectImageCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ProjectImageCountOutputType
+   */
+  select?: Prisma.ProjectImageCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * ProjectImageCountOutputType without action
+ */
+export type ProjectImageCountOutputTypeCountVariantsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ProjectImageVariantWhereInput
+}
 
 
 export type ProjectImageSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -715,7 +992,13 @@ export type ProjectImageSelect<ExtArgs extends runtime.Types.Extensions.Internal
   isCover?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  originalStorageKey?: boolean
+  originalFormat?: boolean
+  originalSizeBytes?: boolean
+  processingProfile?: boolean
   project?: boolean | Prisma.ProjectDefaultArgs<ExtArgs>
+  variants?: boolean | Prisma.ProjectImage$variantsArgs<ExtArgs>
+  _count?: boolean | Prisma.ProjectImageCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["projectImage"]>
 
 export type ProjectImageSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -731,6 +1014,10 @@ export type ProjectImageSelectCreateManyAndReturn<ExtArgs extends runtime.Types.
   isCover?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  originalStorageKey?: boolean
+  originalFormat?: boolean
+  originalSizeBytes?: boolean
+  processingProfile?: boolean
   project?: boolean | Prisma.ProjectDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["projectImage"]>
 
@@ -747,6 +1034,10 @@ export type ProjectImageSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   isCover?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  originalStorageKey?: boolean
+  originalFormat?: boolean
+  originalSizeBytes?: boolean
+  processingProfile?: boolean
   project?: boolean | Prisma.ProjectDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["projectImage"]>
 
@@ -763,11 +1054,17 @@ export type ProjectImageSelectScalar = {
   isCover?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  originalStorageKey?: boolean
+  originalFormat?: boolean
+  originalSizeBytes?: boolean
+  processingProfile?: boolean
 }
 
-export type ProjectImageOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "projectId" | "url" | "alt" | "caption" | "type" | "width" | "height" | "sortOrder" | "isCover" | "createdAt" | "updatedAt", ExtArgs["result"]["projectImage"]>
+export type ProjectImageOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "projectId" | "url" | "alt" | "caption" | "type" | "width" | "height" | "sortOrder" | "isCover" | "createdAt" | "updatedAt" | "originalStorageKey" | "originalFormat" | "originalSizeBytes" | "processingProfile", ExtArgs["result"]["projectImage"]>
 export type ProjectImageInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   project?: boolean | Prisma.ProjectDefaultArgs<ExtArgs>
+  variants?: boolean | Prisma.ProjectImage$variantsArgs<ExtArgs>
+  _count?: boolean | Prisma.ProjectImageCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type ProjectImageIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   project?: boolean | Prisma.ProjectDefaultArgs<ExtArgs>
@@ -780,6 +1077,7 @@ export type $ProjectImagePayload<ExtArgs extends runtime.Types.Extensions.Intern
   name: "ProjectImage"
   objects: {
     project: Prisma.$ProjectPayload<ExtArgs>
+    variants: Prisma.$ProjectImageVariantPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -794,6 +1092,10 @@ export type $ProjectImagePayload<ExtArgs extends runtime.Types.Extensions.Intern
     isCover: boolean
     createdAt: Date
     updatedAt: Date
+    originalStorageKey: string | null
+    originalFormat: string | null
+    originalSizeBytes: number | null
+    processingProfile: $Enums.ImageProcessingProfile | null
   }, ExtArgs["result"]["projectImage"]>
   composites: {}
 }
@@ -1189,6 +1491,7 @@ readonly fields: ProjectImageFieldRefs;
 export interface Prisma__ProjectImageClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   project<T extends Prisma.ProjectDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ProjectDefaultArgs<ExtArgs>>): Prisma.Prisma__ProjectClient<runtime.Types.Result.GetResult<Prisma.$ProjectPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  variants<T extends Prisma.ProjectImage$variantsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ProjectImage$variantsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProjectImageVariantPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1230,6 +1533,10 @@ export interface ProjectImageFieldRefs {
   readonly isCover: Prisma.FieldRef<"ProjectImage", 'Boolean'>
   readonly createdAt: Prisma.FieldRef<"ProjectImage", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"ProjectImage", 'DateTime'>
+  readonly originalStorageKey: Prisma.FieldRef<"ProjectImage", 'String'>
+  readonly originalFormat: Prisma.FieldRef<"ProjectImage", 'String'>
+  readonly originalSizeBytes: Prisma.FieldRef<"ProjectImage", 'Int'>
+  readonly processingProfile: Prisma.FieldRef<"ProjectImage", 'ImageProcessingProfile'>
 }
     
 
@@ -1626,6 +1933,30 @@ export type ProjectImageDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.
    * Limit how many ProjectImages to delete.
    */
   limit?: number
+}
+
+/**
+ * ProjectImage.variants
+ */
+export type ProjectImage$variantsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ProjectImageVariant
+   */
+  select?: Prisma.ProjectImageVariantSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ProjectImageVariant
+   */
+  omit?: Prisma.ProjectImageVariantOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ProjectImageVariantInclude<ExtArgs> | null
+  where?: Prisma.ProjectImageVariantWhereInput
+  orderBy?: Prisma.ProjectImageVariantOrderByWithRelationInput | Prisma.ProjectImageVariantOrderByWithRelationInput[]
+  cursor?: Prisma.ProjectImageVariantWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ProjectImageVariantScalarFieldEnum | Prisma.ProjectImageVariantScalarFieldEnum[]
 }
 
 /**

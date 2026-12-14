@@ -1,6 +1,6 @@
 # Backend do portfólio da Rafaela
 
-API REST para o portfólio de arquitetura, urbanismo e interiores. A API oferece consultas de projetos publicados, categorias e verificação de saúde em `/api/v1`, além de autenticação e gerenciamento de conteúdo administrativo.
+API REST para o portfólio de arquitetura, urbanismo e interiores. A API oferece consultas de projetos publicados, categorias e verificação de saúde em `/api/v1`, além de autenticação, gerenciamento administrativo e mídia de projetos.
 
 A aplicação usa Node.js, TypeScript em modo estrito com ECMAScript Modules, Express, Prisma ORM 7 com SQLite, Zod, Helmet, CORS, Pino e pino-http. O desenvolvimento usa TSX. O ESLint verifica o código e os testes usam Vitest e Supertest.
 
@@ -37,6 +37,15 @@ Para executar o código compilado, rode `npm run build` e `npm start`. Em produ�
 | `AUTH_RATE_LIMIT_WINDOW_MINUTES` | Janela de limitação de 1 a 60 minutos. Padrão 15. |
 | `AUTH_RATE_LIMIT_MAX_ATTEMPTS` | Limite por conta de 1 a 30 tentativas. Padrão 10. |
 | `AUTH_RATE_LIMIT_MAX_IP_ATTEMPTS` | Limite por IP de 1 a 120 tentativas. Padrão 30. |
+| `STORAGE_LOCAL_PATH` | Diretório privado dedicado. Padrão `./storage`, relativo ao `Backend`. |
+| `STORAGE_MIN_FREE_MB` | Reserva livre no disco, em MiB. Padrão 256, além da estimativa dos lotes simultâneos. |
+| `STORAGE_TEMP_FILE_TTL_HOURS` | Idade mínima para o comando aplicar limpezas. Padrão 24 horas. |
+| `UPLOAD_MAX_FILE_SIZE_MB` | Limite individual, em MiB. Padrão 25. |
+| `UPLOAD_MAX_FILES` | Número máximo de arquivos por requisição. Padrão 4. |
+| `UPLOAD_MAX_TOTAL_SIZE_MB` | Limite agregado dos bytes dos arquivos, em MiB. Padrão 100. Deve comportar o limite individual. |
+| `IMAGE_MAX_PIXELS` | Limite de pixels por entrada. Padrão 50.000.000. |
+| `IMAGE_MAX_DIMENSION` | Limite de largura ou altura por entrada. Padrão 12.000 pixels. |
+| `IMAGE_PROCESSING_CONCURRENCY` | Lotes simultâneos no processo, de 1 a 4. Padrão 2. |
 
 ## Estrutura
 
@@ -431,7 +440,186 @@ GROUP BY projectId
 HAVING COUNT(*) > 1;
 ```
 
-Os endpoints exibem os metadados das imagens existentes. O gerenciamento de arquivos e galeria pertence à etapa de imagens, e a exclusão definitiva nesta etapa aceita apenas rascunhos sem imagens. Categorias com projetos associados são protegidas pela chave estrangeira.
+Os endpoints exibem os metadados das imagens existentes. A galeria é gerenciada pelos endpoints de imagens. A exclusão definitiva de projetos aceita apenas rascunhos sem imagens. Categorias com projetos associados são protegidas pela chave estrangeira.
+
+## Galeria de projetos e arquivos de mídia
+
+Multer recebe os arquivos multipart em disco e Sharp decodifica JPEG, PNG e WebP estáticos. A API compara o MIME fornecido com a assinatura e o formato detectado, limita campos, bytes e dimensões e rejeita imagens inválidas, animadas ou fora da lista. O armazenamento usa IDs do servidor e chaves relativas. [OWASP File Upload](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html) · [Segurança do Sharp](https://sharp.pixelplumbing.com/security/) · [Multer](https://github.com/expressjs/multer)
+
+O provedor local guarda temporários em `staging/<lote>/` e versões definitivas em `projects/p-<projeto>/<lote>/<imagem>/`, sob `STORAGE_LOCAL_PATH`. Use um volume dedicado, persistente, privado e gravável pela conta do backend. O diretório padrão está no `.gitignore`. Mantenha qualquer volume configurado fora do frontend e do Git. As rotas consultam o SQLite antes de abrir os arquivos por meio da interface de armazenamento. O original é preservado byte a byte. `ProjectImage` guarda os metadados do original, e `ProjectImageVariant` usa unicidade por imagem, variante e formato. Imagens legadas continuam com suas URLs cadastradas.
+
+### Rotas
+
+Os caminhos administrativos partem de `/api/v1/admin` e exigem sessão ativa. As escritas exigem `Origin` confiável. As respostas administrativas usam `Cache-Control: no-store`.
+
+| Método e caminho | Resultado |
+| --- | --- |
+| `GET /projects/:projectId/images` | Galeria em ordem de apresentação. |
+| `POST /projects/:projectId/images` | Upload multipart. Retorna `201` com o lote. |
+| `GET /projects/:projectId/images/:imageId` | Metadados de uma imagem pertencente ao projeto. |
+| `PATCH /projects/:projectId/images/:imageId` | Edita `alt`, `caption`, `type` ou `sortOrder`. Exige ao menos um campo. `caption` aceita `null`. |
+| `DELETE /projects/:projectId/images/:imageId` | Exclui o registro e inicia a limpeza física. Retorna `204`. |
+| `PATCH /projects/:projectId/images/reorder` | Reordena até 100 imagens em transação com `{ "items": [{ "id": "...", "sortOrder": 0 }] }`. Retorna `204`. |
+| `PUT /projects/:projectId/cover` | Seleciona a capa com `{ "imageId": "..." }`. Repetir o mesmo ID é idempotente. |
+| `DELETE /projects/:projectId/cover` | Limpa a capa e preserva a imagem. Retorna `204`. |
+| `GET /media/:imageId/:variant` | Abre uma variante ou entrega `original` como anexo. |
+
+A rota pública `GET /api/v1/media/:imageId/:variant` aceita `thumbnail`, `medium` e `large` de projetos `PUBLISHED`. O servidor verifica publicação e existência do arquivo em todas as requisições, inclusive condicionais. O cache exige revalidação com `ETag`. `HEAD` retorna os cabeçalhos sem transferir o arquivo. O CORP da mídia pública permite carregamento em outra origem. A mídia administrativa usa CORP same-site e CORS com credenciais para as origens autorizadas. Visitantes podem conservar cópias que já baixaram.
+
+### Upload e variantes
+
+Repita o campo de arquivo `files` e envie um único campo de texto `metadata` com um array JSON na mesma ordem e quantidade. Cada entrada exige `alt` de 1 a 300 caracteres e `type` do enum visual. `caption` é opcional, aceita `null` e tem até 500 caracteres. As imagens entram após as existentes. O banco aceita no máximo uma capa por projeto. Excluir a capa deixa o projeto sem marcação até uma nova seleção.
+
+Exemplo em PowerShell com um cookie jar da sessão administrativa obtido previamente e mantido fora do Git. Substitua o caminho e o ID pelo arquivo e projeto desejados.
+
+```powershell
+$projectId = 'id-do-projeto'
+$cookieJar = Join-Path $env:TEMP 'portfolio-session.cookies'
+$metadata = Join-Path $env:TEMP 'portfolio-upload-metadata.json'
+$json = ConvertTo-Json -InputObject @(@{ alt = 'Planta do pavimento'; type = 'PLAN' }) -Compress
+[IO.File]::WriteAllText($metadata, $json, [Text.UTF8Encoding]::new($false))
+curl.exe -b $cookieJar -H 'Origin: http://localhost:5173' -F 'files=@C:/Imagens/planta.png;type=image/png' -F "metadata=<$metadata" "http://localhost:3000/api/v1/admin/projects/$projectId/images"
+```
+
+| Variante WebP | Maior lado | Qualidade do perfil visual |
+| --- | --- | --- |
+| `thumbnail` | 480 px | 82 |
+| `medium` | 1280 px | 86 |
+| `large` | 2560 px | 90 |
+
+A geração mantém proporção e transparência, corrige orientação EXIF e converte para sRGB. Imagens pequenas mantêm o tamanho e variantes públicas saem sem EXIF ou ICC da entrada. Plantas, cortes, elevações e diagramas usam WebP lossless. O perfil de processamento usado fica registrado. Uma alteração editorial de tipo preserva esse perfil e os arquivos gerados.
+
+Cada imagem gerenciada mantém o campo `url` público apontando para `large` e acrescenta `variants`, cujas entradas incluem variante, URL, largura, altura, formato e tamanho. As listagens de projetos continuam com a capa e o detalhe fornece a galeria. Para o frontend, use larguras reais em `srcset`, declare `sizes` de acordo com o layout, aplique lazy loading a imagens abaixo da dobra e dê prioridade à imagem principal. Elimine larguras repetidas ao montar um `srcset` de imagens pequenas.
+
+```json
+{
+  "kind": "medium",
+  "url": "/api/v1/media/id-da-imagem/medium",
+  "width": 1280,
+  "height": 640,
+  "format": "webp",
+  "sizeBytes": 105858
+}
+```
+
+### Consistência e manutenção
+
+O backend valida os itens, gera variantes em staging e grava os arquivos definitivos antes de registrar o lote em uma transação curta. Uma falha reverte o lote e tenta remover os arquivos escritos. A exclusão retira a autorização de acesso e grava as chaves em `MediaDeletion` na mesma transação. Falhas de remoção física ficam pendentes para nova tentativa.
+
+```powershell
+npm run media:maintenance
+npm run media:maintenance -- --apply
+```
+
+O modo padrão relata arquivos ausentes, órfãos, temporários abandonados, pendências e falhas. `--apply` limpa arquivos gerenciados mais antigos que o TTL, repete exclusões elegíveis e preserva referências válidas e uploads ativos. O PID do processo proprietário fica registrado em staging. Use o comando no mesmo host e namespace de processos do serviço. Volumes compartilhados entre hosts ou contêineres exigem outra coordenação. Um PID reutilizado pode adiar a limpeza de um lote abandonado. Registros com arquivos ausentes requerem recuperação de backup ou exclusão explícita.
+
+A geração acontece durante o upload, com limite de concorrência, limite de 20 requisições por minuto por administrador e checagem de espaço livre. Imagens grandes aumentam a latência e o uso de CPU. Um worker poderá processar os lotes em uma etapa futura. Em produção, monitore capacidade e I/O do volume e faça backups coordenados do SQLite e dos arquivos. Os erros preservam `error.code`, `error.message` e `error.requestId`. Entre os códigos estão `IMAGE_CORRUPT` (400), `IMAGE_NOT_FOUND` e `MEDIA_NOT_FOUND` (404), `IMAGE_COVER_CONFLICT` (409), limites de arquivos e pixels (413), `IMAGE_FORMAT_NOT_ALLOWED` (415), `IMAGE_PROCESSING_BUSY` (429), `MEDIA_STORAGE_ERROR` (500) e `MEDIA_STORAGE_FULL` (507).
+
+## Conteúdo institucional
+
+O perfil profissional, os textos do site e os contatos públicos são editados separadamente das contas administrativas. O backend publica os campos do perfil e do site assim que são salvos. Serviços e links sociais são criados ocultos por padrão e só aparecem na API pública quando `isVisible` é verdadeiro.
+
+### Modelos e inicialização
+
+- `ProfessionalProfile` guarda identidade profissional, apresentação e contatos explicitamente públicos.
+- `SiteSettings` guarda textos institucionais, títulos de seções e SEO básico.
+- `SocialLink` e `Service` aceitam vários registros e ordenam por `sortOrder`, com desempate por `id`.
+
+O perfil e o site são singletons. A [migration institucional](prisma/migrations/20261213140000_institutional_content/migration.sql) combina chave primária e `CHECK` do SQLite para permitir somente `id = 'portfolio'`. Preserve os dois `CHECK` se uma futura migration reconstruir essas tabelas, além do índice parcial de capa em `ProjectImage`. O primeiro `PATCH` usa upsert. O seed também inicializa os dois registros com valores neutros e preserva valores já gravados. Leituras funcionam antes do seed e não criam registros. Textos e contatos ausentes são `null`, a disponibilidade padrão é `UNSPECIFIED` e listas sem resultados são `[]`.
+
+### Endpoints públicos
+
+| Método e caminho | Conteúdo |
+| --- | --- |
+| `GET /api/v1/profile` | Perfil público completo, incluindo biografia e contatos cadastrados explicitamente. |
+| `GET /api/v1/site` | Configurações textuais, SEO, links sociais visíveis e serviços visíveis. |
+| `GET /api/v1/home?limit=6` | Perfil resumido, textos do site, destaques, serviços, links sociais e contatos. |
+
+A Home usa o mesmo critério de `GET /api/v1/projects/featured`. `limit` aceita inteiros de 1 a 24, com padrão 6. Só entram destaques `PUBLISHED`; cada projeto conserva a representação pública da capa, inclusive variantes de mídia quando presentes. A galeria completa permanece no detalhe público do projeto. Para a Home, `profile` inclui nome, título, resumo, localização e disponibilidade. `contact` contém `publicEmail`, `publicPhone` e `whatsapp`. Biografia longa fica em `/profile`. `site` contém os textos e o SEO, e as listas aparecem separadamente em `services` e `socialLinks`.
+
+As respostas usam `Cache-Control: no-cache` para revalidação antes de reutilização. Uma configuração ausente continua retornando `200` com o mesmo contrato.
+
+### Endpoints administrativos
+
+Os caminhos abaixo começam em `/api/v1/admin`. As leituras e escritas exigem sessão administrativa ativa. As escritas também exigem origem confiável. Envie `application/json` em criação, edição e reordenação. As respostas administrativas usam `Cache-Control: no-store`.
+
+| Método e caminho | Operação |
+| --- | --- |
+| `GET` e `PATCH /profile` | Consultar e editar o perfil profissional. |
+| `GET` e `PATCH /site` | Consultar e editar os textos e o SEO. |
+| `GET` e `POST /social-links` | Listar todos os links e criar um link. |
+| `GET`, `PATCH` e `DELETE /social-links/:id` | Consultar, editar e excluir um link. |
+| `PATCH /social-links/reorder` | Reordenar links sociais em transação. |
+| `GET` e `POST /services` | Listar todos os serviços e criar um serviço. |
+| `GET`, `PATCH` e `DELETE /services/:id` | Consultar, editar e excluir um serviço. |
+| `PATCH /services/reorder` | Reordenar serviços em transação. |
+
+Um `PATCH` precisa de pelo menos um campo editável. Campos omitidos são preservados. Em perfil e site, `null` limpa os textos e contatos opcionais. Para limpar a disponibilidade, envie `UNSPECIFIED`. Criação de serviço ou link retorna `201`. Exclusão e reordenação retornam `204`. O lote de reordenação usa `{ "items": [{ "id": "...", "sortOrder": 0 }] }`, aceita até 100 IDs distintos e reverte integralmente quando um deles é inválido ou inexistente.
+
+| Recurso | Campos editáveis |
+| --- | --- |
+| Perfil | `displayName`, `professionalTitle`, `shortBio`, `biography`, `location`, `publicEmail`, `publicPhone`, `whatsapp`, `availability` e `availabilityMessage`. |
+| Site | `siteName`, `siteDescription`, `heroTitle`, `heroSubtitle`, `heroEyebrow`, `aboutTitle`, `projectsTitle`, `servicesTitle`, `contactTitle`, `contactDescription`, `footerText`, `seoTitle` e `seoDescription`. |
+| Link social | `platform`, `label`, `url`, `isVisible` e `sortOrder`. Plataforma, rótulo e URL são obrigatórios na criação. |
+| Serviço | `title`, `description`, `isVisible` e `sortOrder`. O título é obrigatório na criação. A descrição pode ser `null`. |
+
+`availability` aceita `AVAILABLE`, `LIMITED`, `UNAVAILABLE` e `UNSPECIFIED`. O telefone e WhatsApp aceitam formatação brasileira com DDD, parênteses, espaços, hífen e DDI opcional. Os campos preservam a formatação cadastrada. Para gerar um link internacional de WhatsApp, a interface deve usar os dígitos e um DDI informado explicitamente. A biografia aceita até 16.000 caracteres. Os campos de SEO permitem até 180 caracteres no título e 500 na descrição, para que a interface possa orientar sem impor o tamanho do trecho que cada buscador exibe.
+
+Links usam URLs absolutas HTTPS, sem credenciais, e são validados com o analisador de URL do Node.js. A plataforma é um identificador em minúsculas. Além de valores como `instagram`, `linkedin`, `behance` e `other`, novos identificadores podem ser cadastrados. Os links são armazenados sem consultas remotas. Serviços e links administrativos incluem visibilidade, ordem e datas. As representações públicas incluem apenas os campos editoriais e o ID da entrada.
+
+Exemplo de `PATCH /api/v1/admin/profile` com dados de demonstração.
+
+```json
+{
+  "displayName": "Perfil de demonstração",
+  "publicEmail": "contato@example.test",
+  "availability": "LIMITED"
+}
+```
+
+Exemplo de `GET /api/v1/site` com um serviço visível e os demais conteúdos ausentes.
+
+```json
+{
+  "data": {
+    "siteName": null,
+    "siteDescription": null,
+    "heroTitle": null,
+    "heroSubtitle": null,
+    "heroEyebrow": null,
+    "aboutTitle": null,
+    "projectsTitle": null,
+    "servicesTitle": null,
+    "contactTitle": null,
+    "contactDescription": null,
+    "footerText": null,
+    "seoTitle": null,
+    "seoDescription": null,
+    "socialLinks": [],
+    "services": [
+      { "id": "servico-de-exemplo", "title": "Área fictícia", "description": null }
+    ]
+  }
+}
+```
+
+Os erros mantêm `error.code`, `error.message` e `error.requestId`. Entre os códigos estão `VALIDATION_ERROR` (400), `AUTHENTICATION_REQUIRED` (401), `UNTRUSTED_ORIGIN` (403), `SOCIAL_LINK_NOT_FOUND` e `SERVICE_NOT_FOUND` (404), `CONCURRENT_CONTENT_CHANGE` (409) e `UNSUPPORTED_MEDIA_TYPE` (415). Os logs registram o evento, o administrador, o recurso ou tamanho do lote e o identificador da requisição HTTP.
+
+### Integração com o frontend e mídia
+
+Renderize conteúdo como texto em React, com preservação de quebras de linha quando necessário. Exiba estados vazios para seções ausentes e use as variantes das capas em `srcset` e `sizes`. Quando os campos de SEO estiverem vazios, o frontend pode usar `siteName`, `siteDescription` ou o nome público do perfil. Use os textos para o título, descrição e dados de Open Graph e sociais conforme a estratégia futura de renderização e hospedagem. A direção artística e a definição de URLs canônicas, sitemap e dados estruturados ficam na etapa de frontend e hospedagem.
+
+Para mídia institucional futura, associe os recursos a uma entidade institucional com regras de visibilidade próprias. Reutilize a interface de armazenamento e o processamento de variantes existente. Mantenha originais privados e sirva variantes por rotas que validem o recurso. O perfil atual funciona com conteúdo exclusivamente textual.
+
+## Auditoria do Effect
+
+Em 13 de dezembro de 2026, `npm audit` e `npm audit --omit=dev` reportaram três entradas de severidade alta para o mesmo aviso na cadeia `prisma@7.10.1 → @prisma/config@7.10.1 → effect@3.20.0`. O CLI é declarado como dependência de desenvolvimento e aparece na árvore filtrada de produção por ser peer opcional de `@prisma/client`. O CVE-2026-121707 descreve risco de consumo excessivo de CPU em validação com `Schema.TemplateLiteral` e é corrigido a partir do Effect 3.22.1. [Aviso oficial do Effect](https://github.com/Effect-TS/effect/security/advisories/GHSA-7589-6fvf-x4pw)
+
+A leitura do pacote instalado identificou validação da configuração do CLI com `decodeUnknownEither`. A aplicação HTTP usa o cliente gerado e valida entradas com Zod. A sondagem de carregamento do app compilado com uma consulta SQLite não observou `effect` ou `@prisma/config`. Esta análise não identificou um caminho das entradas HTTP para a função afetada. A dependência permanece na árvore e a sondagem cobre os caminhos exercitados.
+
+O Prisma 7.10.1 é a última versão estável da série 7 publicada na consulta ao npm, com pin exato de Effect 3.20.0 em `@prisma/config`. A atualização em discussão no upstream ainda não foi publicada na série usada. O downgrade para Prisma 6.12.0 proposto pelo npm cruza a versão principal e compromete recursos utilizados pelo projeto. Um override para 3.22.1 sairia da versão declarada pelo consumidor. As versões atuais foram preservadas nesta etapa. [Discussão no Prisma](https://github.com/prisma/orm/issues/31125)
+
+Antes do deploy, confirme a versão publicada pelo Prisma, revise a árvore efetivamente instalada para execução e mantenha CLI, Studio e migrations em processos administrativos isolados. Controle quais arquivos de configuração o CLI pode carregar. Ao adotar uma correção compatível, repita geração, migrations, integridade, índice de capa, testes e as duas auditorias.
 
 ## Scripts
 
@@ -447,7 +635,8 @@ Os endpoints exibem os metadados das imagens existentes. O gerenciamento de arqu
 | `npm run db:generate` | Gera o cliente Prisma. |
 | `npm run db:migrate -- --name nome_da_migration` | Cria e aplica uma migration em desenvolvimento. |
 | `npm run db:deploy` | Aplica as migrations existentes. |
-| `npm run db:seed` | Insere as categorias iniciais. |
+| `npm run db:seed` | Inicializa categorias e conteúdo institucional neutro, preservando dados existentes. |
 | `npm run db:studio` | Abre o Prisma Studio para consultar e editar os dados locais. |
 | `npm run admin:create` | Provisiona uma conta administrativa por terminal interativo. |
 | `npm run admin:reset-password` | Redefine a senha e revoga as sessões da conta. |
+| `npm run media:maintenance` | Relata o estado dos arquivos. Use `-- --apply` para executar as limpezas elegíveis. |

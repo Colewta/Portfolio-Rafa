@@ -2,6 +2,7 @@ import "dotenv/config";
 import { createApp } from "./app.js";
 import { parseEnv } from "./config/env.js";
 import { createLogger } from "./lib/logger.js";
+import { LocalMediaStorage } from "./lib/media-storage.js";
 import { createPrismaClient } from "./lib/prisma.js";
 import { purgeExpiredSessions } from "./services/session.service.js";
 
@@ -14,6 +15,7 @@ const app = createApp({
   logger,
   prisma,
   auth: config.auth,
+  media: { config: config.media, storage: new LocalMediaStorage(config.media.storagePath) },
   async checkDatabase() {
     await prisma.category.findFirst({ select: { id: true } });
   },

@@ -54,6 +54,12 @@ export const ModelName = {
   Category: 'Category',
   Project: 'Project',
   ProjectImage: 'ProjectImage',
+  ProjectImageVariant: 'ProjectImageVariant',
+  MediaDeletion: 'MediaDeletion',
+  ProfessionalProfile: 'ProfessionalProfile',
+  SiteSettings: 'SiteSettings',
+  SocialLink: 'SocialLink',
+  Service: 'Service',
   AdminUser: 'AdminUser',
   Session: 'Session'
 } as const
@@ -116,10 +122,104 @@ export const ProjectImageScalarFieldEnum = {
   sortOrder: 'sortOrder',
   isCover: 'isCover',
   createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
+  updatedAt: 'updatedAt',
+  originalStorageKey: 'originalStorageKey',
+  originalFormat: 'originalFormat',
+  originalSizeBytes: 'originalSizeBytes',
+  processingProfile: 'processingProfile'
 } as const
 
 export type ProjectImageScalarFieldEnum = (typeof ProjectImageScalarFieldEnum)[keyof typeof ProjectImageScalarFieldEnum]
+
+
+export const ProjectImageVariantScalarFieldEnum = {
+  id: 'id',
+  imageId: 'imageId',
+  kind: 'kind',
+  storageKey: 'storageKey',
+  format: 'format',
+  width: 'width',
+  height: 'height',
+  sizeBytes: 'sizeBytes'
+} as const
+
+export type ProjectImageVariantScalarFieldEnum = (typeof ProjectImageVariantScalarFieldEnum)[keyof typeof ProjectImageVariantScalarFieldEnum]
+
+
+export const MediaDeletionScalarFieldEnum = {
+  storageKey: 'storageKey',
+  createdAt: 'createdAt'
+} as const
+
+export type MediaDeletionScalarFieldEnum = (typeof MediaDeletionScalarFieldEnum)[keyof typeof MediaDeletionScalarFieldEnum]
+
+
+export const ProfessionalProfileScalarFieldEnum = {
+  id: 'id',
+  displayName: 'displayName',
+  professionalTitle: 'professionalTitle',
+  shortBio: 'shortBio',
+  biography: 'biography',
+  location: 'location',
+  publicEmail: 'publicEmail',
+  publicPhone: 'publicPhone',
+  whatsapp: 'whatsapp',
+  availability: 'availability',
+  availabilityMessage: 'availabilityMessage',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ProfessionalProfileScalarFieldEnum = (typeof ProfessionalProfileScalarFieldEnum)[keyof typeof ProfessionalProfileScalarFieldEnum]
+
+
+export const SiteSettingsScalarFieldEnum = {
+  id: 'id',
+  siteName: 'siteName',
+  siteDescription: 'siteDescription',
+  heroTitle: 'heroTitle',
+  heroSubtitle: 'heroSubtitle',
+  heroEyebrow: 'heroEyebrow',
+  aboutTitle: 'aboutTitle',
+  projectsTitle: 'projectsTitle',
+  servicesTitle: 'servicesTitle',
+  contactTitle: 'contactTitle',
+  contactDescription: 'contactDescription',
+  footerText: 'footerText',
+  seoTitle: 'seoTitle',
+  seoDescription: 'seoDescription',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SiteSettingsScalarFieldEnum = (typeof SiteSettingsScalarFieldEnum)[keyof typeof SiteSettingsScalarFieldEnum]
+
+
+export const SocialLinkScalarFieldEnum = {
+  id: 'id',
+  platform: 'platform',
+  label: 'label',
+  url: 'url',
+  isVisible: 'isVisible',
+  sortOrder: 'sortOrder',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SocialLinkScalarFieldEnum = (typeof SocialLinkScalarFieldEnum)[keyof typeof SocialLinkScalarFieldEnum]
+
+
+export const ServiceScalarFieldEnum = {
+  id: 'id',
+  title: 'title',
+  description: 'description',
+  isVisible: 'isVisible',
+  sortOrder: 'sortOrder',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ServiceScalarFieldEnum = (typeof ServiceScalarFieldEnum)[keyof typeof ServiceScalarFieldEnum]
 
 
 export const AdminUserScalarFieldEnum = {

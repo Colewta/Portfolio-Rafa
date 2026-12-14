@@ -57,6 +57,36 @@ export type Project = Prisma.ProjectModel
  */
 export type ProjectImage = Prisma.ProjectImageModel
 /**
+ * Model ProjectImageVariant
+ * 
+ */
+export type ProjectImageVariant = Prisma.ProjectImageVariantModel
+/**
+ * Model MediaDeletion
+ * 
+ */
+export type MediaDeletion = Prisma.MediaDeletionModel
+/**
+ * Model ProfessionalProfile
+ * 
+ */
+export type ProfessionalProfile = Prisma.ProfessionalProfileModel
+/**
+ * Model SiteSettings
+ * 
+ */
+export type SiteSettings = Prisma.SiteSettingsModel
+/**
+ * Model SocialLink
+ * 
+ */
+export type SocialLink = Prisma.SocialLinkModel
+/**
+ * Model Service
+ * 
+ */
+export type Service = Prisma.ServiceModel
+/**
  * Model AdminUser
  * 
  */

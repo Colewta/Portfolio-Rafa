@@ -11,7 +11,8 @@ import {
 import type { ApiPage } from "../types/http.js";
 import { AppError } from "../utils/app-error.js";
 import { adminWrite, createWithSlug } from "./admin-content-write.js";
-import { galleryOrder, imageFields, projectFields, projectFilters, projectOrder } from "./project-query.js";
+import { adminImage, adminImageFields } from "./media-view.js";
+import { galleryOrder, projectFields, projectFilters, projectOrder } from "./project-query.js";
 
 const projectNotFound = new AppError(404, "PROJECT_NOT_FOUND", "Projeto não encontrado.");
 const categoryNotFound = new AppError(404, "CATEGORY_NOT_FOUND", "Categoria não encontrada.");
@@ -19,7 +20,6 @@ const slugConflict = new AppError(409, "PROJECT_SLUG_CONFLICT", "Já existe um p
 const statusConflict = new AppError(409, "INVALID_PROJECT_STATUS_TRANSITION", "A transição de status não é permitida.");
 const deleteConflict = new AppError(409, "PROJECT_DELETE_NOT_ALLOWED", "Apenas rascunhos sem imagens podem ser excluídos.");
 
-const adminImageFields = { ...imageFields, isCover: true, sortOrder: true, createdAt: true, updatedAt: true } as const;
 const adminFields = {
   ...projectFields,
   status: true,
@@ -42,11 +42,12 @@ const detailFields = {
 } satisfies Prisma.ProjectSelect;
 
 function preview({ images, _count, ...project }: Prisma.ProjectGetPayload<{ select: typeof previewFields }>) {
-  return { ...project, coverImage: images[0] ?? null, imageCount: _count.images };
+  return { ...project, coverImage: images[0] ? adminImage(images[0]) : null, imageCount: _count.images };
 }
 
 function detail({ images, _count, ...project }: Prisma.ProjectGetPayload<{ select: typeof detailFields }>) {
-  return { ...project, coverImage: images.find((image) => image.isCover) ?? null, imageCount: _count.images, images };
+  const gallery = images.map(adminImage);
+  return { ...project, coverImage: gallery.find((image) => image.isCover) ?? null, imageCount: _count.images, images: gallery };
 }
 
 export async function listAdminProjects(

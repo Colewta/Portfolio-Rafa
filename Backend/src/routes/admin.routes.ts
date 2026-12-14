@@ -1,7 +1,11 @@
 import { json, Router, type RequestHandler } from "express";
 import type { AuthConfig } from "../config/env.js";
 import { adminContentControllers } from "../controllers/admin-content.controller.js";
+import { adminImagesControllers } from "../controllers/admin-images.controller.js";
+import { adminInstitutionalControllers } from "../controllers/admin-institutional.controller.js";
+import { serveMedia } from "../controllers/media.controller.js";
 import type { PrismaClient } from "../generated/prisma/client.js";
+import type { MediaRuntime } from "../lib/media-storage.js";
 import { requireAdmin } from "../middlewares/auth.js";
 import { requireJson, requireTrustedOrigin } from "../middlewares/csrf.js";
 import { notFound } from "../middlewares/errors.js";
@@ -15,7 +19,7 @@ const requireJsonWhenPresent: RequestHandler = (request, response, next) => {
   return requireJson(request, response, next);
 };
 
-export function adminRouter(prisma: PrismaClient, session: AuthConfig["session"], frontendOrigins: string[]) {
+export function adminRouter(prisma: PrismaClient, session: AuthConfig["session"], frontendOrigins: string[], media?: MediaRuntime) {
   const router = Router();
   const origins = new Set(frontendOrigins);
   const trustedOrigin = requireTrustedOrigin(origins);
@@ -25,8 +29,43 @@ export function adminRouter(prisma: PrismaClient, session: AuthConfig["session"]
   const admin = adminContentControllers(prisma);
 
   router.use(noStore);
-  router.use(credentialedCors(origins, ["GET", "POST", "PATCH", "DELETE"]));
+  router.use(credentialedCors(origins, ["GET", "POST", "PUT", "PATCH", "DELETE"]));
   router.use(requireAdmin(prisma, session));
+
+  const institutional = adminInstitutionalControllers(prisma);
+  router.get("/profile", institutional.profile);
+  router.patch("/profile", jsonWrite, institutional.updateProfile);
+  router.get("/site", institutional.site);
+  router.patch("/site", jsonWrite, institutional.updateSite);
+
+  for (const [path, collection] of [
+    ["/social-links", institutional.socials],
+    ["/services", institutional.services],
+  ] as const) {
+    router.get(path, collection.list);
+    router.post(path, jsonWrite, collection.create);
+    router.patch(path + "/reorder", jsonWrite, collection.reorder);
+    router.all(path + "/reorder", notFound);
+    router.get(path + "/:id", collection.detail);
+    router.patch(path + "/:id", jsonWrite, collection.update);
+    router.delete(path + "/:id", emptyWrite, collection.remove);
+  }
+
+  if (media) {
+    const images = adminImagesControllers(prisma, media);
+    const gallery = "/projects/:projectId/images";
+    const cover = "/projects/:projectId/cover";
+    router.get(gallery, images.list);
+    router.post(gallery, trustedOrigin, images.limitUploads, images.upload);
+    router.patch(gallery + "/reorder", jsonWrite, images.reorder);
+    router.all(gallery + "/reorder", notFound);
+    router.get(gallery + "/:imageId", images.detail);
+    router.patch(gallery + "/:imageId", jsonWrite, images.update);
+    router.delete(gallery + "/:imageId", emptyWrite, images.remove);
+    router.put(cover, jsonWrite, images.setCover);
+    router.delete(cover, emptyWrite, images.clearCover);
+    router.get("/media/:imageId/:variant", serveMedia(prisma, media.storage, true));
+  }
 
   router.get("/projects", admin.listProjects);
   router.post("/projects", jsonWrite, admin.createProject);

@@ -28,7 +28,9 @@
     "preadmin:create": "npm run db:generate",
     "admin:create": "tsx src/cli/admin.ts create",
     "preadmin:reset-password": "npm run db:generate",
-    "admin:reset-password": "tsx src/cli/admin.ts reset-password"
+    "admin:reset-password": "tsx src/cli/admin.ts reset-password",
+    "premedia:maintenance": "npm run db:generate",
+    "media:maintenance": "tsx src/cli/media-maintenance.ts"
   },
   "dependencies": {
     "@prisma/adapter-better-sqlite3": "^7.0.0",
@@ -40,13 +42,16 @@
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.6",
     "helmet": "^8.1.0",
+    "multer": "2.5.0",
     "pino": "^10.0.0",
     "pino-http": "^11.0.0",
+    "sharp": "0.35.6",
     "zod": "^4.1.0"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
+    "@types/multer": "2.3.0",
     "@types/node": "^22.15.0",
     "@types/supertest": "^6.0.0",
     "eslint": "^10.0.0",

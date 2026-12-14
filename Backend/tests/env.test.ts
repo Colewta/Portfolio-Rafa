@@ -11,6 +11,17 @@ describe("Configuração de ambiente", () => {
       databaseUrl: "file:./prisma/test.db",
       frontendOrigins: ["http://localhost:5173"],
       logLevel: "info",
+      media: {
+        storagePath: "./storage",
+        minFreeBytes: 268_435_456,
+        tempTtlMs: 86_400_000,
+        maxFileBytes: 26_214_400,
+        maxFiles: 4,
+        maxTotalBytes: 104_857_600,
+        maxPixels: 50_000_000,
+        maxDimension: 12_000,
+        concurrency: 2,
+      },
       auth: {
         session: {
           cookieName: "portfolio_session",

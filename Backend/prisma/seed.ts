@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { createPrismaClient } from "../src/lib/prisma.js";
 import { databaseUrlSchema } from "../src/schemas/env.schema.js";
+import { initializeInstitutionalContent } from "../src/services/institutional-content.service.js";
 
 const prisma = createPrismaClient(databaseUrlSchema.parse(process.env.DATABASE_URL));
 
@@ -18,7 +19,8 @@ try {
       update: {},
     }),
   ));
-  console.info("Categorias iniciais conferidas.");
+  await initializeInstitutionalContent(prisma);
+  console.info("Categorias iniciais e conteúdo institucional conferidos.");
 } finally {
   await prisma.$disconnect();
 }

@@ -2,16 +2,17 @@ import { ProjectStatus, type Prisma, type PrismaClient } from "../generated/pris
 import type { ProjectsQuery } from "../schemas/portfolio.schema.js";
 import type { ApiPage } from "../types/http.js";
 import { AppError } from "../utils/app-error.js";
-import { galleryOrder, imageFields, manualOrder, previewFields, projectFields, projectFilters, projectOrder } from "./project-query.js";
+import { imageFields, publicImage } from "./media-view.js";
+import { galleryOrder, manualOrder, previewFields, projectFields, projectFilters, projectOrder } from "./project-query.js";
 
 export const publishedProject = { status: ProjectStatus.PUBLISHED } satisfies Prisma.ProjectWhereInput;
 
 function projectPreview({ images, ...project }: Prisma.ProjectGetPayload<{ select: typeof previewFields }>) {
-  return { ...project, coverImage: images[0] ?? null };
+  return { ...project, coverImage: images[0] ? publicImage(images[0]) : null };
 }
 
 function findProjectPreviews(
-  prisma: PrismaClient,
+  prisma: Pick<PrismaClient, "project">,
   where: Prisma.ProjectWhereInput,
   orderBy: Prisma.ProjectOrderByWithRelationInput[],
   take: number,
@@ -38,7 +39,7 @@ export async function listProjects(
   };
 }
 
-export async function listFeaturedProjects(prisma: PrismaClient, limit: number) {
+export async function listFeaturedProjects(prisma: Pick<PrismaClient, "project">, limit: number) {
   const projects = await findProjectPreviews(prisma, { ...publishedProject, featured: true }, manualOrder, limit);
   return projects.map(projectPreview);
 }
@@ -60,9 +61,7 @@ export async function getProject(prisma: PrismaClient, slug: string) {
 
   const { images, ...project } = result;
   const coverIndex = images.findIndex((image) => image.isCover);
-  const gallery = images.map(({ id, url, alt, caption, type, width, height }) =>
-    ({ id, url, alt, caption, type, width, height }),
-  );
+  const gallery = images.map((image) => publicImage(image));
 
   return { ...project, coverImage: gallery[coverIndex] ?? null, images: gallery };
 }

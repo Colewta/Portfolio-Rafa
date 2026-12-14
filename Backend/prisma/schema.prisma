@@ -27,6 +27,24 @@ enum ProjectImageType {
   OTHER
 }
 
+enum ImageVariantKind {
+  THUMBNAIL
+  MEDIUM
+  LARGE
+}
+
+enum ImageProcessingProfile {
+  VISUAL
+  TECHNICAL
+}
+
+enum ProfessionalAvailability {
+  AVAILABLE
+  LIMITED
+  UNAVAILABLE
+  UNSPECIFIED
+}
+
 model Category {
   id          String    @id @default(cuid())
   name        String
@@ -75,8 +93,89 @@ model ProjectImage {
   createdAt DateTime         @default(now())
   updatedAt DateTime         @updatedAt
 
+  originalStorageKey String?                 @unique
+  originalFormat     String?
+  originalSizeBytes  Int?
+  processingProfile  ImageProcessingProfile?
+  variants           ProjectImageVariant[]
+
   @@index([projectId, sortOrder])
   @@unique([projectId], map: "ProjectImage_single_cover_key", where: { isCover: true })
+}
+
+model ProjectImageVariant {
+  id         String           @id @default(cuid())
+  imageId    String
+  image      ProjectImage     @relation(fields: [imageId], references: [id], onDelete: Cascade)
+  kind       ImageVariantKind
+  storageKey String           @unique
+  format     String
+  width      Int
+  height     Int
+  sizeBytes  Int
+
+  @@unique([imageId, kind, format])
+}
+
+model MediaDeletion {
+  storageKey String   @id
+  createdAt  DateTime @default(now())
+}
+
+model ProfessionalProfile {
+  id                  String                   @id @default("portfolio")
+  displayName         String?
+  professionalTitle   String?
+  shortBio            String?
+  biography           String?
+  location            String?
+  publicEmail         String?
+  publicPhone         String?
+  whatsapp            String?
+  availability        ProfessionalAvailability @default(UNSPECIFIED)
+  availabilityMessage String?
+  createdAt           DateTime                 @default(now())
+  updatedAt           DateTime                 @updatedAt
+}
+
+model SiteSettings {
+  id                 String   @id @default("portfolio")
+  siteName           String?
+  siteDescription    String?
+  heroTitle          String?
+  heroSubtitle       String?
+  heroEyebrow        String?
+  aboutTitle         String?
+  projectsTitle      String?
+  servicesTitle      String?
+  contactTitle       String?
+  contactDescription String?
+  footerText         String?
+  seoTitle           String?
+  seoDescription     String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model SocialLink {
+  id        String   @id @default(cuid())
+  platform  String
+  label     String
+  url       String
+  isVisible Boolean  @default(false)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Service {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  isVisible   Boolean  @default(false)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
 model AdminUser {

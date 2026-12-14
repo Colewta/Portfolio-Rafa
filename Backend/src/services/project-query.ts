@@ -1,16 +1,8 @@
 import type { Prisma } from "../generated/prisma/client.js";
 import type { ProjectsQuery } from "../schemas/portfolio.schema.js";
+import { imageFields } from "./media-view.js";
 
 const categoryFields = { id: true, name: true, slug: true } satisfies Prisma.CategorySelect;
-export const imageFields = {
-  id: true,
-  url: true,
-  alt: true,
-  caption: true,
-  type: true,
-  width: true,
-  height: true,
-} satisfies Prisma.ProjectImageSelect;
 
 export const galleryOrder: Prisma.ProjectImageOrderByWithRelationInput[] = [{ sortOrder: "asc" }, { id: "asc" }];
 export const projectFields = {

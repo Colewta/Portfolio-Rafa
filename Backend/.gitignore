@@ -18,6 +18,9 @@ build/
 *.sqlite
 *.sqlite3
 
+# Armazenamento privado de imagens
+/storage/
+
 # Logs
 *.log
 
