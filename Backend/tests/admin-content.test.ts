@@ -140,6 +140,18 @@ describe("Autorização administrativa", () => {
 });
 
 describe("Projetos administrativos", () => {
+  it("recupera a criação pelo identificador reservado e rejeita nova gravação com o mesmo identificador", async () => {
+    const clientId = "5e523f7a-2b9c-4b48-9b06-c6cf40d474b3";
+    const input = { ...projectInput, clientId };
+    const created = await write("post", "/projects").send(input).expect(201);
+    expect(created.body.data).toMatchObject({ id: clientId, status: "DRAFT" });
+    await adminGet("/projects/" + clientId).expect(200);
+    expectCode(await write("post", "/projects").send({ ...input, title: "Outro título" }).expect(409),
+      "PROJECT_CREATE_ID_CONFLICT");
+    expect(await fixture.prisma.project.count({ where: { id: clientId } })).toBe(1);
+    await write("patch", "/projects/" + clientId).send({ clientId, title: "Alteração" }).expect(400);
+  });
+
   it("lista todos os status, inclui contagem e capa, sem a galeria", async () => {
     const { body } = await adminGet("/projects").expect("Cache-Control", "no-store").expect(200);
     expect(body.pagination).toEqual({ page: 1, limit: 12, total: 5, totalPages: 1 });

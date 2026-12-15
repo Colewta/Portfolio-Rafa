@@ -1,0 +1,12 @@
+.notice {
+  position: fixed;
+  right: clamp(1rem, 4vw, 2rem);
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: calc(var(--popup-layer) + 1);
+  width: max-content;
+  max-width: min(28rem, calc(100vw - 2rem));
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-small);
+  box-shadow: var(--shadow);
+  pointer-events: none;
+}

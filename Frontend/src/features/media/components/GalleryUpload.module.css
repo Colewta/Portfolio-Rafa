@@ -50,3 +50,10 @@
 @media (max-width: 690px) {
   .fields { grid-template-columns: minmax(0, 1fr); }
 }
+.localActions { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem; }
+.localActions .grip { color: var(--muted); cursor: grab; display: inline-flex; padding: 0.4rem; touch-action: pan-y; }
+.localActions button { min-height: 2.6rem; }
+.coverLabel { background: var(--tint); color: var(--accent); border-radius: var(--radius-small); padding: 0.2rem 0.45rem; font-size: 0.85rem; }
+.largePreview { margin: 0.75rem 0; }
+.largePreview > img { display: block; max-height: 70svh; max-width: 100%; margin-inline: auto; object-fit: contain; }
+.position { color: var(--muted); font-size: 0.84rem; }

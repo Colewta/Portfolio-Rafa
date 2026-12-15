@@ -26,7 +26,7 @@ export async function getProject(id: string, signal: AbortSignal) {
   return parseResponse(projectResponse, payload).data
 }
 
-export async function createProject(json: ProjectInput) {
+export async function createProject(json: ProjectInput & { clientId?: string }) {
   return parseResponse(projectResponse, await apiFetch('/admin/projects', { method: 'POST', json })).data
 }
 

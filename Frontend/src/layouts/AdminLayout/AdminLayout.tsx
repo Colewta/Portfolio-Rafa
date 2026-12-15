@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { ArrowUpRight, ChevronDown, FolderOpen, Grid2X2, Layers, LogOut, Menu, ShieldCheck, X } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { institutionalNavigation } from '../../app/router/institutionalNavigation'
+import { AdminFeedbackProvider } from '../../Components/admin/AdminFeedbackProvider'
 import { Alert } from '../../Components/admin/Alert'
 import { Brand } from '../../Components/admin/Brand'
 import { Modal } from '../../Components/admin/Modal'
@@ -169,7 +170,7 @@ export function AdminLayout({ admin, pending, onLogout, sessionWarning }: {
         <main ref={main} id="admin-main" className={styles.main} tabIndex={-1}>
           {sessionWarning && <Alert>{sessionWarning}</Alert>}
           {logoutError && !confirm && <Alert>{logoutError}</Alert>}
-          <Outlet />
+          <AdminFeedbackProvider><Outlet /></AdminFeedbackProvider>
         </main>
       </div>
 

@@ -136,7 +136,7 @@ function EditFields({ resource, item, mutation, onClose, onSuccess, onDirty }: E
         ) : (
           <div className={actions.dialogActions}>
             <button type="button" className={base.button + ' ' + base.secondary} onClick={dismiss} disabled={isSubmitting}>Cancelar</button>
-            <button type="submit" className={base.button} disabled={isSubmitting || (Boolean(original) && !isDirty)}>
+            <button type="submit" className={base.button} disabled={isSubmitting}>
               {isSubmitting ? 'Salvando…' : original ? 'Salvar alterações' : 'Cadastrar ' + config.singular}
             </button>
           </div>

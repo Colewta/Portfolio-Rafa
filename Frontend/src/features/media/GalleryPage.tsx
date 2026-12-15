@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useBeforeUnload, useBlocker, useLocation, useParams } from 'react-router'
 import type { BlockerFunction } from 'react-router'
-import { Alert } from '../../Components/admin/Alert'
+import { useAdminFeedback } from '../../Components/admin/adminFeedback'
 import { Modal } from '../../Components/admin/Modal'
 import { ApiHttpError } from '../../services/api/errors'
 import base from '../../styles/admin.module.css'
@@ -28,7 +28,7 @@ function GalleryContent({ project }: { project: Project }) {
   const queue = useUploadQueue(project)
   const mutation = useMediaMutation(project)
   const [selection, setSelection] = useState<GallerySelection>()
-  const [message, setMessage] = useState<string>()
+  const notify = useAdminFeedback()
   const [reordering, setReordering] = useState(false)
   const [editing, setEditing] = useState(false)
   const pending = queue.pending || queue.reading || queue.rows.some(({ source }) => source) || reordering || editing || mutation.busy
@@ -43,7 +43,7 @@ function GalleryContent({ project }: { project: Project }) {
 
   function finish(message: string) {
     setSelection(undefined)
-    setMessage(message)
+    notify(message)
   }
 
   const images = gallery.data ?? []
@@ -51,7 +51,6 @@ function GalleryContent({ project }: { project: Project }) {
 
   return (
     <>
-      {message && <Alert info>{message}</Alert>}
       {gallery.isError && (
         <ProjectFailure message={mediaErrorMessage(gallery.error, 'Não foi possível carregar a galeria.')}
           retry={() => void gallery.refetch()} busy={gallery.isFetching} />
@@ -66,7 +65,7 @@ function GalleryContent({ project }: { project: Project }) {
             onAction={setSelection}
             mutation={mutation}
             onDirty={setReordering}
-            onMessage={setMessage}
+            onMessage={notify}
           />
         </>
       )}

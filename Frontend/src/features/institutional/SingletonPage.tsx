@@ -4,7 +4,9 @@ import { Link, useLocation } from 'react-router'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { CircleUserRound, Globe2 } from 'lucide-react'
+import { useAdminFeedback } from '../../Components/admin/adminFeedback'
 import { Alert } from '../../Components/admin/Alert'
+import { resetSavedFields } from '../../utils/resetSavedFields'
 import base from '../../styles/admin.module.css'
 import controls from '../projects/components/ProjectFilters.module.css'
 import { ProjectFailure, ProjectHeader, ProjectLoading } from '../projects/components/ProjectDisplay'
@@ -55,13 +57,14 @@ function SingletonForm({ resource, data, profileName }: {
 }) {
   const config = editors[resource]
   const mutation = useInstitutionalMutation(resource)
-  const [feedback, setFeedback] = useState<string>()
+  const notify = useAdminFeedback()
   const [error, setError] = useState<string>()
   const submitting = useRef(false)
-  const { register, control, reset, handleSubmit, formState: { isDirty, defaultValues, errors, isSubmitting } } = useForm<Values>({
+  const form = useForm<Values>({
     resolver: zodResolver(editorSchemas[resource]),
     defaultValues: valuesFor(resource, data),
   })
+  const { register, control, reset, handleSubmit, formState: { isDirty, defaultValues, errors, isSubmitting } } = form
   const fields = useWatch({ control })
   const pending = isSubmitting || mutation.pending
   const blocker = useInstitutionalGuard(isDirty || pending)
@@ -78,22 +81,20 @@ function SingletonForm({ resource, data, profileName }: {
     if (!isDirty && !pending) reset(valuesFor(resource, data))
   }, [data, isDirty, pending, reset, resource])
 
-  async function save(values: Values) {
+  async function save(values: Values, submitted: Values) {
     setError(undefined)
-    setFeedback(undefined)
     const changes: WriteFields = {}
     for (const [name, value] of Object.entries(values)) {
       if (value !== (defaultValues?.[name] ?? '').trim()) changes[name] = value || null
     }
     if (!Object.keys(changes).length) {
-      reset(valuesFor(resource, data))
-      setFeedback('Nenhuma alteração para salvar.')
+      resetSavedFields(form, submitted, valuesFor(resource, data))
       return
     }
     try {
       const saved = await mutation.run({ kind: 'singleton', resource, fields: changes })
-      if (saved && !('id' in saved)) reset(valuesFor(resource, saved))
-      setFeedback('Alterações salvas.')
+      if (saved && !('id' in saved)) resetSavedFields(form, submitted, valuesFor(resource, saved))
+      notify('Alterações salvas.')
     } catch (failure) {
       if (!isCancelledError(failure)) setError(institutionalError(failure))
     }
@@ -110,10 +111,10 @@ function SingletonForm({ resource, data, profileName }: {
         event.preventDefault()
         if (submitting.current || !isDirty) return
         submitting.current = true
-        setFeedback(undefined)
-        void handleSubmit(save)(event).finally(() => { submitting.current = false })
+        const submitted = form.getValues()
+        void handleSubmit((values) => save(values, submitted))(event).finally(() => { submitting.current = false })
       }}>
-        <fieldset className={styles.editorFields} disabled={pending}>
+        <fieldset className={styles.editorFields}>
           <legend className={styles.srOnly}>{config.title}</legend>
           {config.sections.map((section) => (
             <section className={styles.fieldSection} aria-labelledby={resource + '-' + section.id}
@@ -166,7 +167,6 @@ function SingletonForm({ resource, data, profileName }: {
           ))}
         </fieldset>
         {error && <Alert>{error}</Alert>}
-        {feedback && !isDirty && <Alert info>{feedback}</Alert>}
         <div className={styles.saveBar}>
           <div>
             {isDirty && <strong role="status">Alterações ainda não salvas</strong>}
@@ -175,11 +175,10 @@ function SingletonForm({ resource, data, profileName }: {
           {isDirty && (
             <button type="button" className={base.button + ' ' + base.secondary} disabled={pending} onClick={() => {
               reset(valuesFor(resource, data))
-              setFeedback(undefined)
               setError(undefined)
             }}>Descartar alterações</button>
           )}
-          <button type="submit" className={base.button} disabled={pending || !isDirty}>
+          <button type="submit" className={base.button} disabled={pending}>
             {pending ? 'Salvando…' : 'Salvar alterações'}
           </button>
         </div>

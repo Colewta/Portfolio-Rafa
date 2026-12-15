@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { useQuery, isCancelledError } from '@tanstack/react-query'
 import { ArrowDown, ArrowDownUp, ArrowUp, Ellipsis, GripVertical, Plus } from 'lucide-react'
+import { useAdminFeedback } from '../../Components/admin/adminFeedback'
 import { Alert } from '../../Components/admin/Alert'
 import base from '../../styles/admin.module.css'
 import { orderWrites } from '../../utils/adminOrder'
@@ -70,7 +71,7 @@ export default function CollectionsPage({ resource }: { resource: Collection }) 
   const [draft, setDraft] = useState<{ original: CollectionItem[]; order: CollectionItem[] }>()
   const [dropTarget, setDropTarget] = useState<string>()
   const [announcement, setAnnouncement] = useState<string>()
-  const [feedback, setFeedback] = useState<string>()
+  const notify = useAdminFeedback()
   const [error, setError] = useState<string>()
   const [restoring, setRestoring] = useState(false)
   const drag = useRef<string>(undefined)
@@ -83,7 +84,6 @@ export default function CollectionsPage({ resource }: { resource: Collection }) 
   const visible = rows.filter(({ isVisible }) => isVisible).length
 
   function select(selection: Selection) {
-    setFeedback(undefined)
     setError(undefined)
     setSelected(selection)
   }
@@ -91,7 +91,7 @@ export default function CollectionsPage({ resource }: { resource: Collection }) 
   function complete(message: string) {
     if (selected?.action === 'delete') requestAnimationFrame(() => createButton.current?.focus())
     setSelected(undefined)
-    setFeedback(message)
+    notify(message)
   }
 
   function resetOrder() {
@@ -123,7 +123,7 @@ export default function CollectionsPage({ resource }: { resource: Collection }) 
     try {
       await mutation.run({ kind: 'order', resource, snapshot: draft.original, proposed: shown.map(({ id }) => id), items: changes })
       resetOrder()
-      setFeedback('Ordem atualizada.')
+      notify('Ordem atualizada.')
     } catch (failure) {
       if (!isCancelledError(failure)) setError(institutionalError(failure))
     }
@@ -144,11 +144,10 @@ export default function CollectionsPage({ resource }: { resource: Collection }) 
   }
 
   async function toggle(item: CollectionItem) {
-    setFeedback(undefined)
     setError(undefined)
     try {
       await mutation.run({ kind: 'save', resource, id: item.id, fields: { isVisible: !item.isVisible } })
-      setFeedback(item.isVisible ? 'Conteúdo ocultado.' : 'Conteúdo disponível na API pública.')
+      notify(item.isVisible ? 'Conteúdo ocultado.' : 'Conteúdo disponível na API pública.')
     } catch (failure) {
       if (!isCancelledError(failure)) setError(institutionalError(failure))
     }
@@ -160,7 +159,6 @@ export default function CollectionsPage({ resource }: { resource: Collection }) 
         <button ref={createButton} type="button" className={base.button} disabled={pending || Boolean(draft)}
           onClick={() => select({ action: 'create' })}><Plus size={18} aria-hidden="true" /> {config.create}</button>
       </ProjectHeader>
-      {feedback && <Alert info>{feedback}</Alert>}
       {query.isPending && <ProjectLoading label="Carregando registros…" skeleton />}
       {query.isError && <ProjectFailure message={institutionalError(query.error, 'Não foi possível carregar a lista.')}
         retry={() => void query.refetch()} busy={query.isFetching} />}
@@ -183,7 +181,6 @@ export default function CollectionsPage({ resource }: { resource: Collection }) 
                   </>
                 ) : rows.length > 1 && (
                   <button type="button" className={base.button + ' ' + base.secondary} disabled={pending} onClick={() => {
-                    setFeedback(undefined)
                     setError(undefined)
                     setDraft({ original: rows, order: rows })
                   }}><ArrowDownUp size={17} aria-hidden="true" /> Reordenar</button>

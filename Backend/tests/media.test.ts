@@ -96,6 +96,20 @@ afterEach(async () => {
 });
 
 describe("Upload e otimização", () => {
+  it("correlaciona imagens com nomes iguais e rejeita duplicações sem remover arquivos confirmados", async () => {
+    const first = "c7999ebd-95af-4207-b1c0-769f303ca3d6";
+    const second = "0f279eef-8d38-4ae9-82a8-3b6b1909e34e";
+    const files = [webp(), webp()];
+    const metadata = [{ ...description, clientId: first }, { ...description, clientId: second }];
+    const created = await attach(files, metadata).expect(201);
+    expect(created.body.data.map(({ id }: { id: string }) => id)).toEqual([first, second]);
+    const keys = (await objects()).sort();
+    expect((await attach(files, metadata).expect(409)).body.error.code).toBe("IMAGE_UPLOAD_ID_CONFLICT");
+    expect((await objects()).sort()).toEqual(keys);
+    await attach(files, [metadata[0], metadata[0]]).expect(400);
+    await write("patch", gallery + "/" + first).send({ ...description, clientId: second }).expect(400);
+  });
+
   it("grava o PNG original privado e três WebP sem cortar, ampliar ou remover o alfa", async () => {
     const [image] = await upload();
     expect(image).toMatchObject({ type: "PLAN", processingProfile: "TECHNICAL", isCover: false, sortOrder: 3,

@@ -150,7 +150,7 @@ function EditImageFields({ image, mutation, onDirty, onClose, onSuccess }: Image
         ) : (
           <div className={actions.dialogActions}>
             <button type="button" className={base.button + ' ' + base.secondary} onClick={dismiss} disabled={isSubmitting}>Cancelar</button>
-            <button type="submit" className={base.button} disabled={!isDirty || isSubmitting}>
+            <button type="submit" className={base.button} disabled={isSubmitting}>
               {isSubmitting ? 'Salvando…' : 'Salvar informações'}
             </button>
           </div>

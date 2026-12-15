@@ -12,7 +12,7 @@ export const projectSlugSchema = slugSchema.refine((slug) => slug !== reservedPr
 export const resourceParamsSchema = z.strictObject({ id: resourceId });
 export const adminProjectsQuerySchema = projectsQuerySchema.extend({ status: z.enum(ProjectStatus).optional() });
 
-export const createProjectSchema = z.strictObject({
+const projectFieldsSchema = z.strictObject({
   title: projectTitleSchema,
   slug: projectSlugSchema.optional(),
   summary: contentText(500).nullable().optional(),
@@ -24,7 +24,8 @@ export const createProjectSchema = z.strictObject({
   sortOrder: sortOrder.optional(),
 });
 
-export const updateProjectSchema = createProjectSchema.partial().refine((fields) => Object.keys(fields).length > 0);
+export const createProjectSchema = projectFieldsSchema.extend({ clientId: z.uuidv4().toLowerCase().optional() });
+export const updateProjectSchema = projectFieldsSchema.partial().refine((fields) => Object.keys(fields).length > 0);
 
 export const createCategorySchema = z.strictObject({
   name: contentText(120),

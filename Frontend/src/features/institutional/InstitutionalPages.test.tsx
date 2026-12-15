@@ -44,7 +44,9 @@ describe('Perfil profissional', () => {
     const name = await screen.findByLabelText('Nome de apresentação')
     expect(name).toHaveValue('')
     expect(field('E-mail profissional')).toHaveValue('')
-    expect(button('Salvar alterações')).toBeDisabled()
+    expect(button('Salvar alterações')).toBeEnabled()
+    await user.click(button('Salvar alterações'))
+    expect(api.requests('PATCH', profileRoute)).toHaveLength(0)
     client.setQueryData(publicInstitutionalKeys.profile, {})
     client.setQueryData(publicInstitutionalKeys.home, {})
     client.setQueryData(publicInstitutionalKeys.site, {})
@@ -56,6 +58,30 @@ describe('Perfil profissional', () => {
     expect(client.getQueryState(publicInstitutionalKeys.profile)?.isInvalidated).toBe(true)
     expect(client.getQueryState(publicInstitutionalKeys.home)?.isInvalidated).toBe(true)
     expect(client.getQueryState(publicInstitutionalKeys.site)?.isInvalidated).toBe(false)
+  })
+
+  it('bloqueia cliques repetidos, preserva edições feitas durante o envio e volta ao estado normal', async () => {
+    const api = mockInstitutional({ profile: { displayName: 'Inicial' } })
+    let complete!: (response: Response) => void
+    api.override((path, method) => path === profileRoute && method === 'PATCH'
+      ? new Promise<Response>((resolve) => { complete = resolve }) : undefined)
+    const { user } = renderProjects(profileRoute)
+    await screen.findByDisplayValue('Inicial')
+    enter('Nome de apresentação', 'Primeiro salvamento')
+    await user.click(button('Salvar alterações'))
+    expect(await screen.findByRole('button', { name: 'Salvando…' })).toBeDisabled()
+    fireEvent.submit(field('Nome de apresentação').closest('form')!)
+    enter('Localização profissional', 'Recife')
+    api.profile.displayName = 'Primeiro salvamento'
+    await act(async () => complete(Response.json({ data: api.profile })))
+    expect(await screen.findByText('Alterações salvas.')).toBeVisible()
+    expect(button('Salvar alterações')).toBeEnabled()
+    expect(field('Localização profissional')).toHaveValue('Recife')
+    expect(api.requests('PATCH', profileRoute)).toHaveLength(1)
+    api.override(undefined)
+    await user.click(button('Salvar alterações'))
+    await waitFor(() => expect(api.profile.location).toBe('Recife'))
+    expect(api.payload('PATCH', profileRoute)).toEqual({ location: 'Recife' })
   })
 
   it('envia null para limpar um contato e permite mudar a disponibilidade', async () => {

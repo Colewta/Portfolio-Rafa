@@ -8,7 +8,7 @@ import { createProject, deleteProject, reorderProjects, transitionProject, updat
 import { ApiHttpError } from '../../services/api/errors'
 
 type Write =
-  | { kind: 'create'; input: ProjectInput }
+  | { kind: 'create'; input: ProjectInput & { clientId?: string } }
   | { kind: 'update'; project: ProjectSummary; input: Partial<ProjectInput> }
   | { kind: 'status'; project: ProjectSummary; action: ProjectTransition }
   | { kind: 'delete'; project: ProjectSummary }

@@ -502,6 +502,12 @@ Cada imagem gerenciada mantém o campo `url` público apontando para `large` e a
 }
 ```
 
+### Correlação da criação integrada
+
+`POST /api/v1/admin/projects` aceita `clientId` opcional, um UUID v4 reservado pelo painel. Se o mesmo identificador já existir, a criação retorna HTTP 409 com `PROJECT_CREATE_ID_CONFLICT`. Consulte o projeto pelo UUID para confirmar uma resposta perdida. Sem `clientId`, o Prisma continua gerando o ID.
+
+Cada item de `metadata` no upload multipart também pode conter `clientId`, reservado para aquela imagem. A confirmação pode ser conferida pela lista administrativa da galeria. IDs repetidos no mesmo corpo são inválidos. O conflito com uma imagem já gravada retorna HTTP 409 com `IMAGE_UPLOAD_ID_CONFLICT` e o lote falho é compensado. Os endpoints de edição não aceitam `clientId`. Os índices existentes sustentam a unicidade, e o fluxo segue com uma transação por lote.
+
 ### Consistência e manutenção
 
 O backend valida os itens, gera variantes em staging e grava os arquivos definitivos antes de registrar o lote em uma transação curta. Uma falha reverte o lote e tenta remover os arquivos escritos. A exclusão retira a autorização de acesso e grava as chaves em `MediaDeletion` na mesma transação. Falhas de remoção física ficam pendentes para nova tentativa.

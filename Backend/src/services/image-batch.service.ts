@@ -42,7 +42,7 @@ export async function saveImageBatch(
       signal.throwIfAborted();
       const fields = metadata[index];
       if (!fields) throw new AppError(400, "IMAGE_METADATA_MISMATCH", "Informe um conjunto de metadados por arquivo.");
-      inspected.push({ id: randomUUID(), fields, file, input: await inspectImage(file, config) });
+      inspected.push({ id: fields.clientId ?? randomUUID(), fields, file, input: await inspectImage(file, config) });
     }
 
     const prepared = [];
@@ -88,7 +88,7 @@ export async function saveImageBatch(
       }
       signal.throwIfAborted();
       return created;
-    }));
+    }), { P2002: new AppError(409, "IMAGE_UPLOAD_ID_CONFLICT", "O lote contém uma imagem já registrada. Consulte a galeria.") });
   } catch (error) {
     for (const key of written) {
       try {

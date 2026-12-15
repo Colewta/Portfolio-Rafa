@@ -25,7 +25,7 @@ export function mockInstitutional(initial: {
     services: initial.services?.map((row) => ({ ...row })) ?? [],
     'social-links': initial.links?.map((row) => ({ ...row })) ?? [],
   }
-  let override: ((path: string, method: string, url: URL) => Response | undefined) | undefined
+  let override: ((path: string, method: string, url: URL) => Response | Promise<Response> | undefined) | undefined
   let next = 0
 
   projectApi.onRequest((url, options) => {

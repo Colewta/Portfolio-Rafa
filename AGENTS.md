@@ -64,3 +64,7 @@ Portfólio profissional da Rafaela para projetos de arquitetura, urbanismo e int
 - Use salvamento explícito e PATCH parcial nos singletons e coleções. Proteja rascunhos locais de refetch e navegação, confira a ordem após escrever e respeite a revisão de sessão nas sincronizações de cache.
 - Renderize conteúdo institucional como texto seguro. O painel oferece formulários e prévias editoriais. A identidade visual e a composição das páginas pertencem ao frontend público.
 - Use metadados paginados nos indicadores e diferencie ausência de dados de falha de consulta. Reutilize as chaves existentes e derive o checklist dos conteúdos.
+- Devolva os botões de salvamento ao estado normal quando a operação terminar. Ignore envios sem mudanças, preserve edições locais e anuncie sucesso confirmado por cerca de quatro segundos.
+- Só solicite fechamento pelo backdrop com início e término externos no mesmo ponteiro, sem arraste. Preserve foco, Escape e avisos de descarte.
+- Permita preparar informações, imagens, ordem e capa antes do primeiro salvamento de um projeto. Coordene a criação interna em rascunho e publique somente depois de confirmar a galeria e a capa.
+- Preserve o rascunho e os arquivos confirmados quando uma etapa falhar. Consulte recursos pelos UUIDs reservados e reenvie apenas operações pendentes, após conferência e ação explícita.

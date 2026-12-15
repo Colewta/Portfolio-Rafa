@@ -20,6 +20,7 @@ const messages: Record<string, string> = {
   IMAGE_PROCESSING_ERROR: 'O servidor encontrou um problema ao processar o lote.',
   MEDIA_STORAGE_ERROR: 'O servidor encontrou um problema no armazenamento da mídia.',
   IMAGE_COVER_CONFLICT: 'A capa foi alterada em outra operação. Confira a galeria e tente novamente.',
+  IMAGE_UPLOAD_ID_CONFLICT: 'Uma das imagens já está registrada. Confira a galeria antes de continuar.',
   IMAGE_SORT_ORDER_LIMIT: 'Salve uma nova ordem para liberar espaço na sequência da galeria.',
   CONCURRENT_CONTENT_CHANGE: 'A galeria foi alterada em outra operação. Confira as imagens atualizadas.',
 }
@@ -35,5 +36,5 @@ export function mediaErrorMessage(error: unknown, fallback = 'Não foi possível
 }
 
 export function uncertainUpload(error: unknown) {
-  return !(error instanceof ApiHttpError) || error.status === 408 || (error.status >= 500 && error.code !== 'MEDIA_STORAGE_FULL')
+  return !(error instanceof ApiHttpError) || error.status === 408 || error.code === 'IMAGE_UPLOAD_ID_CONFLICT' || (error.status >= 500 && error.code !== 'MEDIA_STORAGE_FULL')
 }

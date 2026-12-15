@@ -76,7 +76,7 @@ A interface diferencia verificação inicial, sessão ativa, ausência de sessã
 | `/admin/login` | Formulário de login. Uma sessão válida encaminha para o painel ou para o destino administrativo validado. |
 | `/admin` | Visão geral com indicadores reais, publicações recentes, checklist e atalhos. |
 | `/admin/projects` | Biblioteca protegida, com galeria, tabela, filtros e paginação. |
-| `/admin/projects/new` | Cadastro de rascunho. |
+| `/admin/projects/new` | Cadastro integrado de informações, imagens e capa, com rascunho ou publicação direta. |
 | `/admin/projects/:id` | Edição e gerenciamento por ID interno. |
 | `/admin/projects/:id/images` | Galeria protegida, upload e gerenciamento de imagens. |
 | `/admin/categories` | Categorias, contagens, cadastro, edição, exclusão e ordem manual. |
@@ -114,7 +114,7 @@ A ordenação manual usa prioridades numéricas. Menores valores aparecem primei
 
 ### Formulários e regras
 
-Criação e edição usam React Hook Form e Zod. O título e uma categoria existente são obrigatórios. O cadastro gera um rascunho e abre a edição pelo ID retornado. O PATCH de edição contém campos alterados e envia `null` para limpar resumo, descrição, ano ou localização. O slug só pode mudar em rascunho. O texto de descrição preserva quebras de linha. A navegação interna apresenta confirmação quando há alterações pendentes. Para fechar ou recarregar a aba, o navegador oferece seu próprio aviso.
+Criação e edição usam React Hook Form e Zod. O título e uma categoria existente são obrigatórios. O cadastro integrado cria um rascunho internamente e abre a edição após concluir a ação solicitada. O PATCH de edição contém campos alterados e envia `null` para limpar resumo, descrição, ano ou localização. O slug só pode mudar em rascunho. O texto de descrição preserva quebras de linha. A navegação interna apresenta confirmação quando há alterações pendentes. Para fechar ou recarregar a aba, o navegador oferece seu próprio aviso.
 
 - Um rascunho pode ser publicado. Um publicado pode ser despublicado ou arquivado. Um arquivado pode voltar para rascunho pelo endpoint de despublicação.
 - A publicação avisa que o projeto se tornará visível. Para mudar de status ou excluir, salve ou descarte as alterações locais primeiro.
@@ -122,6 +122,22 @@ Criação e edição usam React Hook Form e Zod. O título e uma categoria exist
 - A exclusão definitiva exige confirmação do título e está disponível somente para rascunhos sem imagens associadas.
 
 A capa usa as variantes `thumbnail` e `medium` da API administrativa, com tratamento para capas ausentes ou indisponíveis. A edição mostra capa e contagem de imagens. A aba Galeria de imagens abre o gerenciamento de mídia do projeto. A listagem de categorias oferece links para os projetos associados.
+
+### Criação integrada
+
+Em **Novo projeto**, as abas **Informações gerais** e **Galeria de imagens** compartilham um único formulário de trabalho. Os arquivos, a ordem, os metadados e a capa podem ser preparados em qualquer sequência. A galeria aceita arraste, seleção múltipla, prévias, classificação, setas de ordenação e uma única capa. Os arquivos ficam em memória até a ação final e as URLs de objeto são revogadas ao confirmar, remover ou descartar arquivos.
+
+**Salvar como rascunho** e **Publicar projeto** validam o cadastro e a fila antes de criar o projeto. O painel cria em DRAFT, envia lotes sequenciais de até quatro arquivos, confere a galeria, ajusta a ordem e aplica a capa. Se a ordem já estiver correta, a consulta confirma a sequência sem PATCH. A publicação acontece por último, quando escolhida. Imagens e capa são opcionais. A transferência apresenta porcentagem quando mensurável, e o processamento aguarda confirmação da API.
+
+O painel reserva um UUID para a criação e para cada imagem local. O backend aceita esses valores no campo opcional `clientId` e usa as restrições de unicidade existentes. Depois de perder uma resposta, o painel consulta o recurso pelo UUID e reutiliza o projeto. A galeria confirma os arquivos presentes pelo mesmo identificador, inclusive quando têm nomes iguais. Lotes já confirmados saem do reenvio. A próxima tentativa depende de ação explícita. Quando a publicação fica incerta, o painel consulta o status antes de continuar.
+
+Cada requisição confirma sua própria operação. Uma falha intermediária preserva o rascunho e os arquivos já confirmados. O botão **Abrir edição do rascunho** permite continuar pelo fluxo existente após o descarte das alterações locais. Fechar ou recarregar a aba perde a fila local. Cancelar o envio pode deixar lotes confirmados. Concorrência externa na galeria pode exigir conferência na edição do rascunho. O lote de ordenação continua limitado a 100 posições.
+
+### Salvamento e diálogos
+
+Durante uma gravação, o botão sinaliza progresso e bloqueia cliques adicionais. Após concluir, ele volta ao estado normal. Um clique sem mudanças é ignorado ou apresenta uma orientação, sem PATCH vazio. O painel aplica a resposta como referência do formulário e preserva edições feitas enquanto aguardava. O feedback global de sucesso é anunciado por leitor de tela, acompanha a navegação interna e expira após cerca de quatro segundos. Erros continuam no contexto da operação para permitir correção.
+
+Um clique no backdrop só solicita fechamento quando começa e termina fora do conteúdo do diálogo, no mesmo ponteiro e dentro da tolerância de movimento. Seleções de texto e arrastes preservam o diálogo. Escape, Cancelar e clique externo intencional continuam usando as regras de confirmação de descarte ou de operação em andamento.
 
 ### Contratos e cache
 
@@ -253,7 +269,7 @@ Os testes cobrem autenticação, navegação protegida, dashboard e cache, lista
 
 As reordenações em projetos, categorias, galerias, serviços e links usam o contrato transacional existente. Quando a lista muda durante a edição, a comparação com o servidor ajuda a detectar conflitos. Entre a conferência e a escrita ainda pode prevalecer a última operação aceita. As restrições de exclusão, transições, chaves estrangeiras, singletons e unicidade da capa continuam aplicadas no backend.
 
-### Resultado da validação
+### Resultado da validação da Etapa 7.6
 
 A revisão executou o frontend compilado em conjunto com o backend compilado no Chrome, usando conta fictícia, SQLite migrado e armazenamento temporário. As onze rotas administrativas foram revisadas visualmente. A verificação responsiva cobriu larguras de 1920, 1366, 1280, 768, 390 e 320 px, incluindo menus abertos nas duas larguras menores, visualizador técnico e fila. O ajuste de menu mantém as ações dentro da largura do cartão no celular e permite abrir acima do controle quando falta altura.
 
@@ -266,3 +282,7 @@ O JavaScript principal ficou em 317,43 kB e 100,70 kB com gzip. Os trechos do da
 Em Windows, typecheck, lint e build passaram no frontend e no backend. As suítes tiveram 135 testes de frontend e 219 de backend. No Ubuntu via WSL, os builds e as mesmas suítes passaram com o Node 22.22.1, dependências do lockfile, geração do Prisma e módulos nativos. O fluxo visual foi validado no Chrome no Windows.
 
 A preparação para publicação exige resolver ou mitigar com evidência a dependência transitiva do Effect, validar TLS e origens definitivas, testar backup e restauração e verificar o armazenamento persistente e seus limites. O recorte da revisão e a auditoria da dependência estão no [README da API](../Backend/README.md).
+
+### Resultado da validação da Etapa 7.7
+
+No Chrome com os builds reais e recursos temporários, foram verificados o botão do perfil, o descarte dos quatro formulários modais, o rascunho de seis imagens em dois lotes e a publicação direta em celular. O teste de recuperação interrompeu respostas antes e depois da confirmação no servidor. O painel recuperou o mesmo projeto, preservou os arquivos gravados e publicou depois de reconciliar a galeria. O teste conferiu o SQLite, os arquivos de mídia e a resposta pública. Typecheck, lint e builds passaram em ambas as aplicações. As suítes passaram com 153 testes no frontend e 221 no backend.

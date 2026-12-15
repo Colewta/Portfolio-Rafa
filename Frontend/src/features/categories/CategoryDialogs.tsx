@@ -129,7 +129,7 @@ function CategoryForm({ category, mutation, onClose, onSuccess, onDirty }: Edito
         ) : (
           <div className={actions.dialogActions}>
             <button type="button" className={base.button + ' ' + base.secondary} onClick={dismiss} disabled={isSubmitting}>Cancelar</button>
-            <button type="submit" className={base.button} disabled={isSubmitting || (!creating && !isDirty)}>
+            <button type="submit" className={base.button} disabled={isSubmitting}>
               {isSubmitting ? 'Salvando…' : creating ? 'Criar categoria' : 'Salvar alterações'}
             </button>
           </div>

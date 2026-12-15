@@ -10,12 +10,13 @@ import {
 } from "../schemas/admin-content.schema.js";
 import type { ApiPage } from "../types/http.js";
 import { AppError } from "../utils/app-error.js";
-import { adminWrite, createWithSlug } from "./admin-content-write.js";
+import { adminWrite, createWithSlug, prismaErrorCode } from "./admin-content-write.js";
 import { adminImage, adminImageFields } from "./media-view.js";
 import { galleryOrder, projectFields, projectFilters, projectOrder } from "./project-query.js";
 
 const projectNotFound = new AppError(404, "PROJECT_NOT_FOUND", "Projeto não encontrado.");
 const categoryNotFound = new AppError(404, "CATEGORY_NOT_FOUND", "Categoria não encontrada.");
+const createConflict = new AppError(409, "PROJECT_CREATE_ID_CONFLICT", "Este pedido de criação já possui um projeto.");
 const slugConflict = new AppError(409, "PROJECT_SLUG_CONFLICT", "Já existe um projeto com esse slug.");
 const statusConflict = new AppError(409, "INVALID_PROJECT_STATUS_TRANSITION", "A transição de status não é permitida.");
 const deleteConflict = new AppError(409, "PROJECT_DELETE_NOT_ALLOWED", "Apenas rascunhos sem imagens podem ser excluídos.");
@@ -78,11 +79,20 @@ function editFields({ title, slug, summary, description, year, location, categor
 
 export async function createAdminProject(prisma: PrismaClient, input: CreateProjectInput) {
   return adminWrite(() => createWithSlug(input.title, input.slug, async (slug) => {
-    const project = await prisma.project.create({
-      data: { ...editFields(input), title: input.title, categoryId: input.categoryId, slug, status: ProjectStatus.DRAFT },
-      select: detailFields,
-    });
-    return detail(project);
+    try {
+      const project = await prisma.project.create({
+        data: { ...editFields(input), id: input.clientId, title: input.title, categoryId: input.categoryId, slug, status: ProjectStatus.DRAFT },
+        select: detailFields,
+      });
+      return detail(project);
+    } catch (error) {
+      // A colisão do identificador não pode iniciar o loop de geração de um novo slug.
+      if (input.clientId && prismaErrorCode(error) === "P2002" &&
+        await prisma.project.findUnique({ where: { id: input.clientId }, select: { id: true } })) {
+        throw createConflict;
+      }
+      throw error;
+    }
   }, reservedProjectSlug), { P2002: slugConflict, P2003: categoryNotFound });
 }
 

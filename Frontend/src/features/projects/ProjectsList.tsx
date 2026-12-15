@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowDownUp, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { Link, useLocation, useSearchParams } from 'react-router'
-import { Alert } from '../../Components/admin/Alert'
+import { useAdminFeedback } from '../../Components/admin/adminFeedback'
 import base from '../../styles/admin.module.css'
 import { ProjectActionDialog } from './components/ProjectActions'
 import { actionMessage } from './projectPresentation'
@@ -44,7 +44,7 @@ export default function ProjectsList() {
   const [filterReset, setFilterReset] = useState(0)
   const [selection, setSelection] = useState<SelectedAction>()
   const [reorder, setReorder] = useState<ProjectSummary[]>()
-  const [feedback, setFeedback] = useState<string>()
+  const notify = useAdminFeedback()
   const pagination = projects.isPlaceholderData ? undefined : projects.data?.pagination
   const lastPage = Math.max(1, pagination?.totalPages ?? 1)
 
@@ -75,7 +75,6 @@ export default function ProjectsList() {
   const data = projects.data
   const rows = data?.data ?? []
   const filtered = hasFilters(filters)
-  const deleted = location.state?.deleted === true
   const resultCount = pagination?.total ?? data?.pagination.total
   const sizes = pageSizes.includes(filters.limit) ? pageSizes : [...pageSizes, filters.limit].sort((a, b) => a - b)
 
@@ -87,7 +86,6 @@ export default function ProjectsList() {
         </Link>
       </ProjectHeader>
 
-      {(feedback || deleted) && <Alert info>{feedback ?? 'Projeto excluído.'}</Alert>}
       <ProjectFilters filters={filters} categories={categories.data ?? []} view={view} onView={changeView}
         onFilter={changeFilters} onClear={clearFilters} resetKey={filterReset} />
       {categories.isError && <ProjectFailure
@@ -150,11 +148,11 @@ export default function ProjectsList() {
       )}
       {selection && (
         <ProjectActionDialog selection={selection} mutation={mutation} onClose={() => setSelection(undefined)}
-          onSuccess={(finished) => { setSelection(undefined); setFeedback(actionMessage(finished)) }} />
+          onSuccess={(finished) => { setSelection(undefined); notify(actionMessage(finished)) }} />
       )}
       {reorder && (
         <ProjectReorder projects={reorder} mutation={mutation} onClose={() => setReorder(undefined)}
-          onSuccess={() => { setReorder(undefined); setFeedback('Ordem manual atualizada.') }} />
+          onSuccess={() => { setReorder(undefined); notify('Ordem manual atualizada.') }} />
       )}
     </>
   )

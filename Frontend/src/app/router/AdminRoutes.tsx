@@ -13,6 +13,7 @@ import styles from '../../styles/admin.module.css'
 
 const Dashboard = lazy(() => import('../../pages/admin/Dashboard'))
 const ProjectsList = lazy(() => import('../../features/projects/ProjectsList'))
+const CreateProject = lazy(() => import('../../features/projects/CreateProject'))
 const ProjectEditor = lazy(() => import('../../features/projects/ProjectEditor'))
 const GalleryPage = lazy(() => import('../../features/media/GalleryPage'))
 const CategoriesPage = lazy(() => import('../../features/categories/CategoriesPage'))
@@ -84,7 +85,7 @@ function SessionRoutes() {
         <Route path="social-links" element={<Suspense fallback={institutionalFallback}><CollectionsPage key="social-links" resource="social-links" /></Suspense>} />
         <Route path="categories" element={<Suspense fallback={<PanelStatus title="Carregando categorias…" />}><CategoriesPage /></Suspense>} />
         <Route path="projects" element={<Suspense fallback={projectsFallback}><ProjectsList /></Suspense>} />
-        <Route path="projects/new" element={<Suspense fallback={projectsFallback}><ProjectEditor creating /></Suspense>} />
+        <Route path="projects/new" element={<Suspense fallback={projectsFallback}><CreateProject /></Suspense>} />
         <Route path="projects/:id" element={<Suspense fallback={projectsFallback}><ProjectEditor /></Suspense>} />
         <Route path="projects/:id/images" element={<Suspense fallback={projectsFallback}><GalleryPage /></Suspense>} />
         <Route

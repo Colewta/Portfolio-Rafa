@@ -5,9 +5,11 @@ import { isCancelledError, useQuery } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { useBeforeUnload, useBlocker, useLocation, useNavigate, useParams } from 'react-router'
 import type { BlockerFunction } from 'react-router'
+import { useAdminFeedback } from '../../Components/admin/adminFeedback'
 import { Alert } from '../../Components/admin/Alert'
 import { Modal } from '../../Components/admin/Modal'
 import { ApiHttpError } from '../../services/api/errors'
+import { resetSavedFields } from '../../utils/resetSavedFields'
 import base from '../../styles/admin.module.css'
 import { ProjectActionDialog } from './components/ProjectActions'
 import { actionMessage } from './projectPresentation'
@@ -20,7 +22,7 @@ import { resourceId } from './projectContract'
 import type { Category, Project } from './projectContract'
 import { projectErrorMessage } from './projectErrors'
 import { projectListPath } from './projectFilters'
-import { createInput, projectFormSchema, projectFormValues, updateInput } from './projectForm'
+import { projectFormSchema, projectFormValues, updateInput } from './projectForm'
 import type { ProjectFormValues } from './projectForm'
 import { projectQuery } from './projectQueries'
 import { categoriesQuery } from '../categories/categoryQueries'
@@ -28,67 +30,54 @@ import { useProjectMutation } from './useProjectMutation'
 import actions from './components/ProjectActions.module.css'
 import styles from './ProjectEditor.module.css'
 
-function ProjectForm({ project, categories, listSearch, created }: {
-  project?: Project
+function ProjectForm({ project, categories, listSearch }: {
+  project: Project
   categories: Category[]
   listSearch: string
-  created: boolean
 }) {
   const navigate = useNavigate()
   const mutation = useProjectMutation()
-  const creating = !project
-  const slugEditable = creating || project.status === 'DRAFT'
+  const slugEditable = project.status === 'DRAFT'
   const submitting = useRef(false)
   const allowNavigation = useRef(false)
   const [error, setError] = useState<string>()
-  const [feedback, setFeedback] = useState<string>()
+  const notify = useAdminFeedback()
   const [selected, setSelected] = useState<SelectedAction>()
   const form = useForm<ProjectFormValues>({
     defaultValues: projectFormValues(project),
-    resolver: zodResolver(projectFormSchema(creating, slugEditable)),
+    resolver: zodResolver(projectFormSchema(false, slugEditable)),
   })
   const { handleSubmit, reset, setError: setFieldError, formState: { defaultValues, isDirty, isSubmitting } } = form
   const blockNavigation: BlockerFunction = ({ currentLocation, nextLocation }) =>
-    isDirty && !allowNavigation.current && nextLocation.pathname !== '/admin/login' &&
+    (isDirty || isSubmitting) && !allowNavigation.current && nextLocation.pathname !== '/admin/login' &&
     (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search)
   const blocker = useBlocker(blockNavigation)
 
   useBeforeUnload(useCallback((event: BeforeUnloadEvent) => {
-    if (isDirty && !allowNavigation.current) event.preventDefault()
-  }, [isDirty]))
+    if ((isDirty || isSubmitting) && !allowNavigation.current) event.preventDefault()
+  }, [isDirty, isSubmitting]))
 
   useEffect(() => {
-    if (!isDirty) reset(projectFormValues(project))
-  }, [isDirty, project, reset])
+    if (!isDirty && !isSubmitting) reset(projectFormValues(project))
+  }, [isDirty, isSubmitting, project, reset])
 
   function discard() {
     reset(projectFormValues(project))
     setError(undefined)
-    setFeedback(undefined)
   }
 
-  async function save(values: ProjectFormValues) {
+  async function save(values: ProjectFormValues, submitted: ProjectFormValues) {
     setError(undefined)
-    setFeedback(undefined)
     try {
-      if (!project) {
-        const result = await mutation.run({ kind: 'create', input: createInput(values) })
-        if (!result) return
-        allowNavigation.current = true
-        void navigate('/admin/projects/' + result.id, { replace: true, state: { listSearch, created: true } })
-        return
-      }
-
       const input = updateInput(values, { ...projectFormValues(project), ...defaultValues }, slugEditable)
       if (!Object.keys(input).length) {
-        discard()
-        setFeedback('Nenhuma alteração para salvar.')
+        resetSavedFields(form, submitted, projectFormValues(project))
         return
       }
       const result = await mutation.run({ kind: 'update', project, input })
       if (!result) return
-      reset(projectFormValues(result))
-      setFeedback('Alterações salvas.')
+      resetSavedFields(form, submitted, projectFormValues(result))
+      notify('Alterações salvas.')
     } catch (error) {
       if (isCancelledError(error)) return
       const message = projectErrorMessage(error)
@@ -106,7 +95,8 @@ function ProjectForm({ project, categories, listSearch, created }: {
     if (submitting.current || !categories.length) return
     submitting.current = true
     try {
-      await handleSubmit(save)(event)
+      const submitted = form.getValues()
+      await handleSubmit((values) => save(values, submitted))(event)
     } finally {
       submitting.current = false
     }
@@ -114,41 +104,39 @@ function ProjectForm({ project, categories, listSearch, created }: {
 
   function didManage(selection: SelectedAction) {
     setSelected(undefined)
-    setFeedback(actionMessage(selection))
+    notify(actionMessage(selection))
     if (selection.action === 'delete') {
       allowNavigation.current = true
-      void navigate(projectListPath(listSearch), { replace: true, state: { deleted: true } })
+      void navigate(projectListPath(listSearch), { replace: true, state: null })
     }
   }
 
   return (
     <>
-      <ProjectHeader title={project?.title ?? 'Novo projeto'} back={projectListPath(listSearch)}
-        description={creating ? 'Salve o primeiro rascunho para adicionar imagens à galeria.' : undefined}
-        metadata={project && <>
+      <ProjectHeader title={project.title} back={projectListPath(listSearch)}
+        metadata={<>
           <ProjectStatusTag status={project.status} />
           {project.featured && <FeaturedMark label />}
         </>} />
-      {project && <ProjectTabs id={project.id} listSearch={listSearch} />}
+      <ProjectTabs id={project.id} listSearch={listSearch} />
       <div className={styles.editorGrid}>
         <form className={styles.form} noValidate onSubmit={(event) => void submit(event)}>
           {error && <Alert>{error}</Alert>}
-          {(feedback || created) && <Alert info>{feedback ?? 'Rascunho criado.'}</Alert>}
           {!categories.length && <Alert>Cadastre pelo menos uma categoria para salvar um projeto.</Alert>}
-          <ProjectFormFields form={form} categories={categories} creating={creating} slugEditable={slugEditable} busy={mutation.pending} />
+          <ProjectFormFields form={form} categories={categories} creating={false} slugEditable={slugEditable} busy={false} />
           <div className={styles.saveBar}>
             <span role="status">{isDirty ? 'Alterações não salvas' : ''}</span>
-            {isDirty && project && (
+            {isDirty && (
               <button type="button" className={base.button + ' ' + base.secondary} disabled={isSubmitting || mutation.pending}
                 onClick={discard}>Descartar</button>
             )}
             <button type="submit" className={base.button}
-              disabled={isSubmitting || mutation.pending || !categories.length || (!creating && !isDirty)}>
-              {isSubmitting ? 'Salvando…' : creating ? 'Salvar rascunho' : 'Salvar alterações'}
+              disabled={isSubmitting || mutation.pending || !categories.length}>
+              {isSubmitting || mutation.pending ? 'Salvando…' : 'Salvar alterações'}
             </button>
           </div>
         </form>
-        {project && <ProjectDetails project={project} dirty={isDirty} pending={mutation.pending} onAction={setSelected} />}
+        <ProjectDetails project={project} dirty={isDirty} pending={mutation.pending || isSubmitting} onAction={setSelected} />
       </div>
       {selected && <ProjectActionDialog selection={selected} mutation={mutation} onClose={() => setSelected(undefined)} onSuccess={didManage} />}
       <Modal title="Sair com alterações não salvas?" open={blocker.state === 'blocked'}
@@ -165,7 +153,7 @@ function ProjectForm({ project, categories, listSearch, created }: {
   )
 }
 
-function EditorContent({ project, listSearch, created = false }: { project?: Project; listSearch: string; created?: boolean }) {
+function EditorContent({ project, listSearch }: { project: Project; listSearch: string }) {
   const categories = useQuery(categoriesQuery)
 
   if (categories.isPending || !categories.data) {
@@ -179,10 +167,10 @@ function EditorContent({ project, listSearch, created = false }: { project?: Pro
       </>
     )
   }
-  return <ProjectForm project={project} listSearch={listSearch} categories={categories.data} created={created} />
+  return <ProjectForm project={project} listSearch={listSearch} categories={categories.data} />
 }
 
-function EditProject({ id, listSearch, created }: { id: string; listSearch: string; created: boolean }) {
+function EditProject({ id, listSearch }: { id: string; listSearch: string }) {
   const query = useQuery(projectQuery(id))
   if ((!query.data && query.isError) || query.error instanceof ApiHttpError && query.error.status === 404) {
     return (
@@ -201,16 +189,15 @@ function EditProject({ id, listSearch, created }: { id: string; listSearch: stri
       </>
     )
   }
-  return <EditorContent project={query.data} listSearch={listSearch} created={created} />
+  return <EditorContent project={query.data} listSearch={listSearch} />
 }
 
-export default function ProjectEditor({ creating = false }: { creating?: boolean }) {
+export default function ProjectEditor() {
   const { id } = useParams()
   const location = useLocation()
   const candidate: unknown = location.state?.listSearch
   const listSearch = typeof candidate === 'string' && candidate.startsWith('?') ? candidate : ''
 
-  if (creating) return <EditorContent key="new" listSearch={listSearch} />
   if (!id || !resourceId.test(id)) {
     return (
       <>
@@ -219,5 +206,5 @@ export default function ProjectEditor({ creating = false }: { creating?: boolean
       </>
     )
   }
-  return <EditProject key={id} id={id} listSearch={listSearch} created={location.state?.created === true} />
+  return <EditProject key={id} id={id} listSearch={listSearch} />
 }

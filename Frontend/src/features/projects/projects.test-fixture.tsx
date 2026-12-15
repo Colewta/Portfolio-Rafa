@@ -63,7 +63,7 @@ export function mockProjects(initial: Project[] = [sample, published], categoryL
     if (!id && options.method === 'POST') {
       const data = {
         ...sample, summary: null, location: null, year: null, description: null, ...input,
-        id: 'novo-id', slug: input.slug ?? 'novo-projeto', category: categoryList.find((item) => item.id === input.categoryId),
+        id: input.clientId ?? 'novo-id', slug: input.slug ?? 'novo-projeto', category: categoryList.find((item) => item.id === input.categoryId),
       }
       rows.push(data)
       return Response.json({ data }, { status: 201 })

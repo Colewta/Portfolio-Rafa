@@ -1,20 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import { CancelledError, isCancelledError, useMutation, useQueryClient } from '@tanstack/react-query'
 import { adminCacheRevision, trackAdminRequest } from '../../app/providers/queryClient'
+import { useAdminFeedback } from '../../Components/admin/adminFeedback'
 import { isUnauthorized } from '../../services/api/errors'
 import type { Project } from '../projects/projectContract'
 import { splitBatches, validateLocalFile } from './fileValidation'
 import { uploadImages } from './media.api'
 import type { UploadEntry } from './media.api'
 import { metadataSchema } from './mediaContract'
-import type { ImageType, MetadataFields } from './mediaContract'
+import type { GalleryImage, ImageType, MetadataFields } from './mediaContract'
 import { mediaErrorMessage, uncertainUpload } from './mediaErrors'
 import { galleryQuery, mediaKeys, refreshMedia } from './mediaQueries'
 
 type LocalFile = { file: File; mime: string; preview: boolean; fields: MetadataFields }
-type QueueRow = { id: string; name: string; bytes: number } & (
-  | { state: 'queued' | 'failed' | 'uncertain'; source: LocalFile; message?: string }
-  | { state: 'rejected' | 'done'; source?: never; message?: string }
+type QueueRow = { id: string; name: string; bytes: number; message?: string } & (
+  | { state: 'queued' | 'failed' | 'uncertain'; source: LocalFile; protected?: boolean; image?: never }
+  | { state: 'rejected'; source?: never; protected?: never; image?: never }
+  | { state: 'done'; source?: never; protected?: never; image: GalleryImage }
 )
 type BatchEntry = UploadEntry & { id: string }
 type Transfer = {
@@ -26,23 +28,25 @@ type Transfer = {
   overallPercent?: number
 }
 type UploadRun = {
+  project: Project
   controller: AbortController
   batches: BatchEntry[][]
   revision: number
 }
 
-export function useUploadQueue(project: Project) {
+export function useUploadQueue(project: Project | undefined, integrated = false) {
   const client = useQueryClient()
+  const notify = useAdminFeedback()
   const [rows, setRows] = useState<QueueRow[]>([])
   const [reading, setReading] = useState(false)
   const [transfer, setTransfer] = useState<Transfer>()
   const [validation, setValidation] = useState(false)
-  const [feedback, setFeedback] = useState<string>()
   const [error, setError] = useState<string>()
   const [reviewed, setReviewed] = useState(false)
   const [checking, setChecking] = useState(false)
   const selecting = useRef(false)
   const active = useRef<UploadRun>(null)
+  const target = useRef<Project | undefined>(project)
   const mounted = useRef(false)
 
   useEffect(() => {
@@ -57,25 +61,44 @@ export function useUploadQueue(project: Project) {
     return mounted.current && revision === adminCacheRevision(client)
   }
 
+  function confirmRows(images: GalleryImage[], ids: string[]) {
+    const mapping = new Map(ids.map((id, index) => [id, images[index]]))
+    setRows((previous) => previous.map((item): QueueRow => {
+      const image = mapping.get(item.id)
+      return image ? { id: item.id, name: item.name, bytes: item.bytes, state: 'done', image } : item
+    }))
+  }
+
+  async function reviewGallery(project: Project, revision: number, uncertainIds: string[] = []) {
+    const images = await client.fetchQuery({ ...galleryQuery(project.id), staleTime: 0 })
+    if (!inSession(revision)) return
+    if (integrated) {
+      const ids = images.map(({ id }) => id)
+      confirmRows(images, ids)
+      if (uncertainIds.every((id) => ids.includes(id))) setError(undefined)
+    }
+    setReviewed(true)
+  }
+
   const mutation = useMutation({
-    mutationKey: mediaKeys.writes(project.id),
+    mutationKey: mediaKeys.writes(project?.id ?? 'new'),
     networkMode: 'always',
     gcTime: 0,
     mutationFn: async () => {
       const run = active.current
       if (!run || !inSession(run.revision)) throw new CancelledError()
-      const { batches, controller, revision } = run
+      const { batches, controller, revision, project } = run
       const total = batches.flat().reduce((sum, entry) => sum + entry.file.size, 0)
       let transferred = 0
       let confirmed = 0
 
       for (const [index, batch] of batches.entries()) {
         if (!inSession(revision)) throw new CancelledError()
+        if (controller.signal.aborted) return { confirmed, complete: false }
         const ids = batch.map(({ id }) => id)
         const bytes = batch.reduce((sum, entry) => sum + entry.file.size, 0)
         const status = { batch: index + 1, batches: batches.length, ids }
         const percent = (fraction: number) => Math.min(100, Math.floor(fraction * 100))
-        if (controller.signal.aborted) break
         setTransfer({ ...status, phase: 'uploading' })
 
         try {
@@ -100,9 +123,7 @@ export function useUploadQueue(project: Project) {
           client.setQueryData(mediaKeys.gallery(project.id), (previous: typeof images | undefined) =>
             previous && [...previous.filter(({ id }) => !placed.has(id)), ...images],
           )
-          setRows((previous) => previous.map((item): QueueRow => ids.includes(item.id)
-            ? { id: item.id, name: item.name, bytes: item.bytes, state: 'done' }
-            : item))
+          confirmRows(images, ids)
         } catch (failure) {
           if (!inSession(revision)) throw new CancelledError()
           if (isUnauthorized(failure)) throw failure
@@ -110,13 +131,15 @@ export function useUploadQueue(project: Project) {
           const uncertain = uncertainUpload(failure)
           const message = controller.signal.aborted ? 'Envio interrompido.' : mediaErrorMessage(failure)
           setRows((previous) => previous.map((item) => ids.includes(item.id) && item.source
-            ? { ...item, state: uncertain ? 'uncertain' : 'failed', message }
+            ? { ...item, state: uncertain ? 'uncertain' : 'failed', message,
+              protected: integrated && (uncertain || item.protected) }
             : item))
           setError(uncertain ? message + ' Confira a galeria antes de liberar o reenvio.' : message)
           if (uncertain) {
             try {
               await refreshMedia(client, project)
-              if (inSession(revision) && client.getQueryState(mediaKeys.gallery(project.id))?.status === 'success') {
+              if (integrated) await reviewGallery(project, revision, ids)
+              else if (inSession(revision) && client.getQueryState(mediaKeys.gallery(project.id))?.status === 'success') {
                 setReviewed(true)
               }
             } catch (checkError) {
@@ -125,11 +148,11 @@ export function useUploadQueue(project: Project) {
           } else if (confirmed) {
             await refreshMedia(client, project)
           }
-          return confirmed
+          return { confirmed, complete: false }
         }
       }
       if (confirmed && inSession(revision)) await refreshMedia(client, project)
-      return confirmed
+      return { confirmed, complete: !controller.signal.aborted }
     },
   })
 
@@ -137,7 +160,6 @@ export function useUploadQueue(project: Project) {
     if (!files.length || selecting.current || active.current) return
     selecting.current = true
     setReading(true)
-    setFeedback(undefined)
     const revision = adminCacheRevision(client)
     const selected: QueueRow[] = []
     try {
@@ -152,7 +174,7 @@ export function useUploadQueue(project: Project) {
             fields: { type: 'RENDER', alt: '', caption: '' },
           } })
       }
-      setRows((previous) => [...previous.filter((item) => item.state !== 'done'), ...selected])
+      setRows((previous) => [...previous.filter((item) => integrated || item.state !== 'done'), ...selected])
     } finally {
       selecting.current = false
       if (inSession(revision)) setReading(false)
@@ -172,24 +194,36 @@ export function useUploadQueue(project: Project) {
   }
 
   function remove(id: string) {
-    setRows((previous) => previous.filter((item) => item.id !== id))
+    setRows((previous) => previous.filter((item) =>
+      item.id !== id || integrated && (item.protected || item.state === 'done')))
+  }
+
+  function move(id: string, destination: number) {
+    setRows((previous) => {
+      const index = previous.findIndex((item) => item.id === id)
+      if (index < 0 || destination < 0 || destination >= previous.length || index === destination) return previous
+      const updated = [...previous]
+      const [row] = updated.splice(index, 1)
+      updated.splice(destination, 0, row)
+      return updated
+    })
   }
 
   function clear() {
-    setRows([])
+    setRows((previous) => integrated ? previous.filter((item) => item.protected || item.state === 'done') : [])
     setError(undefined)
-    setFeedback(undefined)
     setValidation(false)
     setReviewed(false)
   }
 
   async function verify() {
+    const current = target.current
+    if (!current) return
     const revision = adminCacheRevision(client)
     setChecking(true)
     setReviewed(false)
     try {
-      await client.fetchQuery({ ...galleryQuery(project.id), staleTime: 0 })
-      if (inSession(revision)) setReviewed(true)
+      await reviewGallery(current, revision, rows.filter(({ state }) => state === 'uncertain').map(({ id }) => id))
     } catch (failure) {
       if (inSession(revision)) setError(mediaErrorMessage(failure, 'Não foi possível conferir a galeria.'))
     } finally {
@@ -206,36 +240,54 @@ export function useUploadQueue(project: Project) {
     setReviewed(false)
   }
 
-  async function send() {
-    if (active.current || selecting.current || rows.some(({ state }) => state === 'uncertain')) return
+  function prepare() {
+    if (active.current || selecting.current || rows.some(({ state }) => state === 'uncertain')) return undefined
+    if (integrated && rows.some(({ state }) => state === 'rejected')) {
+      setError('Remova os arquivos rejeitados ou selecione versões válidas antes de continuar.')
+      return undefined
+    }
     const entries: BatchEntry[] = []
     for (const row of rows) {
       if (!row.source) continue
       const metadata = metadataSchema.safeParse(row.source.fields)
       if (!metadata.success) {
         setValidation(true)
-        return
+        return undefined
       }
-      entries.push({ id: row.id, file: row.source.file, mime: row.source.mime,
+      entries.push({ id: row.id, clientId: integrated ? row.id : undefined, file: row.source.file, mime: row.source.mime,
         metadata: { ...metadata.data, caption: metadata.data.caption || null } })
     }
-    if (!entries.length) return
+    setValidation(false)
+    return entries
+  }
+
+  async function send(current = project) {
+    if (!current) return false
+    const entries = prepare()
+    if (!entries) return false
+    if (!entries.length) {
+      setError(undefined)
+      return true
+    }
 
     const controller = new AbortController()
     const revision = adminCacheRevision(client)
-    active.current = { controller, revision, batches: splitBatches(entries) }
+    target.current = current
+    active.current = { project: current, controller, revision, batches: splitBatches(entries) }
     const untrack = trackAdminRequest(client, controller)
     setError(undefined)
-    setFeedback(undefined)
     setReviewed(false)
-    setValidation(false)
     try {
-      const confirmed = await mutation.mutateAsync()
-      if (inSession(revision) && confirmed > 0) {
-        setFeedback(confirmed === 1 ? '1 imagem confirmada.' : confirmed + ' imagens confirmadas.')
+      const result = await mutation.mutateAsync()
+      if (!inSession(revision)) throw new CancelledError()
+      if (!integrated && result.confirmed > 0) {
+        notify(result.confirmed === 1 ? '1 imagem confirmada.' : result.confirmed + ' imagens confirmadas.')
       }
+      return result.complete
     } catch (failure) {
+      if (integrated && (isUnauthorized(failure) || isCancelledError(failure))) throw failure
       if (inSession(revision) && !isCancelledError(failure)) setError(mediaErrorMessage(failure))
+      return false
     } finally {
       active.current = null
       untrack()
@@ -247,8 +299,7 @@ export function useUploadQueue(project: Project) {
   }
 
   return {
-    rows, reading, feedback, error, transfer, validation, checking, reviewed,
-    pending: mutation.isPending,
-    add, edit, setType, remove, clear, send, verify, release, cancel: () => active.current?.controller.abort(),
+    rows, reading, error, transfer, validation, checking, reviewed, pending: mutation.isPending,
+    add, edit, setType, remove, move, clear, send, prepare, verify, release, cancel: () => active.current?.controller.abort(),
   }
 }

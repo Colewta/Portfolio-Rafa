@@ -16,10 +16,15 @@ const imageMetadataSchema = z.strictObject({
 });
 
 export const multipartFieldsSchema = z.strictObject({ metadata: z.string() });
-export const batchMetadataSchema = z.array(imageMetadataSchema).min(1).max(8);
+const uploadMetadataSchema = imageMetadataSchema.extend({ clientId: z.uuidv4().toLowerCase().optional() });
+export const batchMetadataSchema = z.array(uploadMetadataSchema).min(1).max(8)
+  .refine((items) => {
+    const ids = items.flatMap(({ clientId }) => clientId ? [clientId] : []);
+    return new Set(ids).size === ids.length;
+  });
 export const updateImageSchema = imageMetadataSchema.extend({ sortOrder }).partial()
   .refine((data) => Object.keys(data).length > 0);
 
-export type ImageMetadataInput = z.output<typeof imageMetadataSchema>;
+export type ImageMetadataInput = z.output<typeof uploadMetadataSchema>;
 export type UpdateImageInput = z.output<typeof updateImageSchema>;
 export type VariantName = z.output<typeof variantNameSchema>;

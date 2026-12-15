@@ -54,7 +54,7 @@ export async function clearCover(projectId: string) {
   await apiFetch(`${projectPath(projectId)}/cover`, { method: 'DELETE' })
 }
 
-export type UploadEntry = { file: File; mime: string; metadata: ImageMetadata }
+export type UploadEntry = { file: File; mime: string; metadata: ImageMetadata; clientId?: string }
 type UploadCallbacks = {
   signal: AbortSignal
   onProgress: (fraction: number | undefined) => void
@@ -69,7 +69,7 @@ export function uploadImages(projectId: string, entries: UploadEntry[], callback
     const content = file.type === mime ? file : file.slice(0, file.size, mime)
     body.append('files', content, file.name)
   }
-  body.set('metadata', JSON.stringify(entries.map(({ metadata }) => metadata)))
+  body.set('metadata', JSON.stringify(entries.map(({ metadata, clientId }) => ({ ...metadata, clientId }))))
 
   return new Promise<ReturnType<typeof galleryResponse.parse>['data']>((resolve, reject) => {
     signal.throwIfAborted()
@@ -100,7 +100,8 @@ export function uploadImages(projectId: string, entries: UploadEntry[], callback
           request.getResponseHeader('Content-Type'), request.getResponseHeader('X-Request-Id'),
         )
         const result = decode(galleryResponse, payload).data
-        if (result.length !== entries.length || new Set(result.map(({ id }) => id)).size !== entries.length) {
+        if (result.length !== entries.length || new Set(result.map(({ id }) => id)).size !== entries.length ||
+          entries.some(({ clientId }, index) => clientId && clientId !== result[index].id)) {
           throw new ApiProtocolError('A resposta do lote está incompleta.')
         }
         resolve(result)

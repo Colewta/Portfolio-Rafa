@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { isCancelledError, useQuery } from '@tanstack/react-query'
 import { ArrowDown, ArrowDownUp, ArrowRight, ArrowUp, GripVertical, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Link, useBeforeUnload, useBlocker } from 'react-router'
+import { useAdminFeedback } from '../../Components/admin/adminFeedback'
 import { Alert } from '../../Components/admin/Alert'
 import { Modal } from '../../Components/admin/Modal'
 import base from '../../styles/admin.module.css'
@@ -39,7 +40,7 @@ export default function CategoriesPage() {
   const query = useQuery(categoriesQuery)
   const mutation = useCategoryMutation()
   const [selection, setSelection] = useState<Selection>()
-  const [message, setMessage] = useState<string>()
+  const notify = useAdminFeedback()
   const [dirty, setDirty] = useState(false)
   const [orderError, setOrderError] = useState<string>()
   const [position, setPosition] = useState<string>()
@@ -61,18 +62,16 @@ export default function CategoriesPage() {
   }, [unsaved]))
 
   function open(selection: Selection) {
-    setMessage(undefined)
     setSelection(selection)
   }
 
   function finish(message: string) {
     if (selection?.action === 'delete') requestAnimationFrame(() => newButton.current?.focus())
     setSelection(undefined)
-    setMessage(message)
+    notify(message)
   }
 
   function startOrder() {
-    setMessage(undefined)
     setOrderError(undefined)
     setPosition(undefined)
     setDraft({ original: rows, order: rows })
@@ -109,7 +108,7 @@ export default function CategoriesPage() {
     try {
       await mutation.run({ kind: 'reorder', snapshot: draft.original, proposed: draft.order.map(({ id }) => id), items: changes })
       cancelOrder()
-      setMessage('Ordem das categorias atualizada.')
+      notify('Ordem das categorias atualizada.')
     } catch (error) {
       if (!isCancelledError(error)) setOrderError(categoryErrorMessage(error, 'Não foi possível salvar a ordem.'))
     } finally {
@@ -128,7 +127,6 @@ export default function CategoriesPage() {
         <button ref={newButton} type="button" className={base.button} disabled={Boolean(draft) || mutation.pending}
           onClick={() => open({ action: 'new' })}><Plus size={18} aria-hidden="true" /> Nova categoria</button>
       </ProjectHeader>
-      {message && <Alert info>{message}</Alert>}
       {query.isPending && <ProjectLoading label="Carregando categorias…" skeleton />}
       {query.isError && <ProjectFailure message={categoryErrorMessage(query.error, 'Não foi possível carregar as categorias.')}
         retry={() => void query.refetch()} busy={query.isFetching} />}
