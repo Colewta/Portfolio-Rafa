@@ -7,15 +7,18 @@ import { PanelStatus } from '../../Components/admin/PanelStatus'
 import { authErrorMessage } from '../../features/auth/authMessages'
 import { useAdminSession } from '../../features/auth/useAdminSession'
 import { AdminLayout } from '../../layouts/AdminLayout/AdminLayout'
-import { Dashboard } from '../../pages/admin/Dashboard'
 import { LoginPage, LoginLayout } from '../../pages/admin/LoginPage'
 import { adminDestination } from './adminDestination'
 import styles from '../../styles/admin.module.css'
 
+const Dashboard = lazy(() => import('../../pages/admin/Dashboard'))
 const ProjectsList = lazy(() => import('../../features/projects/ProjectsList'))
 const ProjectEditor = lazy(() => import('../../features/projects/ProjectEditor'))
 const GalleryPage = lazy(() => import('../../features/media/GalleryPage'))
 const CategoriesPage = lazy(() => import('../../features/categories/CategoriesPage'))
+const SingletonPage = lazy(() => import('../../features/institutional/SingletonPage'))
+const CollectionsPage = lazy(() => import('../../features/institutional/CollectionsPage'))
+const institutionalFallback = <PanelStatus title="Carregando conteúdo…" />
 const projectsFallback = <PanelStatus title="Carregando projetos…" />
 
 function SessionRoutes() {
@@ -32,7 +35,8 @@ function SessionRoutes() {
     )
   }
 
-  if (session.isError) {
+  const canKeepPanel = admin && !onLogin && session.isFetchedAfterMount && !session.data?.rechecking
+  if (session.isError && !canKeepPanel) {
     return (
       <LoginLayout>
         <PanelStatus
@@ -70,9 +74,14 @@ function SessionRoutes() {
           admin={admin}
           pending={actionPending}
           onLogout={(scope) => runAction({ scope })}
+          sessionWarning={session.isError ? authErrorMessage(session.error, 'session') : undefined}
         />
       }>
-        <Route index element={<Dashboard admin={admin} />} />
+        <Route index element={<Suspense fallback={<PanelStatus title="Carregando visão geral…" />}><Dashboard admin={admin} /></Suspense>} />
+        <Route path="profile" element={<Suspense fallback={institutionalFallback}><SingletonPage key="profile" resource="profile" /></Suspense>} />
+        <Route path="site" element={<Suspense fallback={institutionalFallback}><SingletonPage key="site" resource="site" /></Suspense>} />
+        <Route path="services" element={<Suspense fallback={institutionalFallback}><CollectionsPage key="services" resource="services" /></Suspense>} />
+        <Route path="social-links" element={<Suspense fallback={institutionalFallback}><CollectionsPage key="social-links" resource="social-links" /></Suspense>} />
         <Route path="categories" element={<Suspense fallback={<PanelStatus title="Carregando categorias…" />}><CategoriesPage /></Suspense>} />
         <Route path="projects" element={<Suspense fallback={projectsFallback}><ProjectsList /></Suspense>} />
         <Route path="projects/new" element={<Suspense fallback={projectsFallback}><ProjectEditor creating /></Suspense>} />

@@ -98,7 +98,7 @@ function CategoryForm({ category, mutation, onClose, onSuccess, onDirty }: Edito
               maxLength={120} spellCheck={false} autoCapitalize="none"
               aria-invalid={Boolean(errors.slug)} aria-describedby={errors.slug ? 'category-slug-help category-slug-error' : 'category-slug-help'} />
             <span id="category-slug-help" className={styles.optional}>
-              {creating ? 'Identificador usado na URL. Se ficar em branco, a API gera um pelo nome.' : 'Identificador usado nas URLs e nos filtros.'}
+              {creating ? 'Parte do endereço da categoria. Deixe em branco para gerar pelo nome.' : 'Parte do endereço e dos filtros da categoria.'}
             </span>
             {errors.slug && <span id="category-slug-error" className={styles.error} role="alert">{errors.slug.message}</span>}
           </label>

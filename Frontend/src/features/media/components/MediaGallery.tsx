@@ -23,6 +23,7 @@ function ImageActions({ image, onAction, disabled }: {
 }) {
   const summary = useRef<HTMLElement>(null)
   const menu = useRef<HTMLDetailsElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
   const original = originalSource(image)
   const name = displayName(image)
 
@@ -39,6 +40,13 @@ function ImageActions({ image, onAction, disabled }: {
 
   return (
     <details className={styles.menu} ref={menu}
+      onToggle={(event) => {
+        const details = event.currentTarget
+        const anchor = summary.current?.getBoundingClientRect()
+        if (!details.open || !anchor || !panel.current) return
+        const spaceBelow = window.innerHeight - anchor.bottom
+        details.dataset.side = spaceBelow < panel.current.offsetHeight && anchor.top > spaceBelow ? 'above' : 'below'
+      }}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false
       }}
@@ -53,7 +61,7 @@ function ImageActions({ image, onAction, disabled }: {
         onClick={(event) => { if (disabled) event.preventDefault() }} aria-label={'Ações de ' + name}>
         <Ellipsis size={22} aria-hidden="true" />
       </summary>
-      <div className={styles.menuPanel}>
+      <div ref={panel} className={styles.menuPanel}>
         <button type="button" onClick={() => select('view')}>Visualizar</button>
         <button type="button" onClick={() => select('edit')}>Editar informações</button>
         {image.isCover

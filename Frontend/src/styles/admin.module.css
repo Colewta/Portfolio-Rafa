@@ -45,6 +45,7 @@
 
 .button {
   min-height: 3.15rem;
+  text-decoration: none;
   border: 1px solid transparent;
   padding: 0.65rem var(--space);
   color: var(--on-accent);

@@ -4,6 +4,8 @@ import { defineConfig, loadEnv } from 'vite'
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
 
+  const proxy = { '/api': { target: env.API_PROXY_TARGET || 'http://localhost:3000', changeOrigin: false } }
+
   return {
     plugins: [react()],
     devtools: false,
@@ -11,12 +13,8 @@ export default defineConfig(({ mode }) => {
       host: 'localhost',
       port: 5173,
       strictPort: true,
-      proxy: {
-        '/api': {
-          target: env.API_PROXY_TARGET || 'http://localhost:3000',
-          changeOrigin: false,
-        },
-      },
+      proxy,
     },
+    preview: { host: 'localhost', port: 4173, strictPort: true, proxy },
   }
 })

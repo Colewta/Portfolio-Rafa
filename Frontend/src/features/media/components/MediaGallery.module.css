@@ -61,6 +61,7 @@
   width: min(14.5rem, 78vw);
   padding: 0.3rem;
 }
+.menu[data-side="above"] .menuPanel { top: auto; bottom: calc(100% + 0.2rem); }
 .menuPanel :is(a, button) { display: flex; align-items: center; min-height: 2.65rem; padding: 0.45rem 0.55rem; width: 100%; text-align: left; text-decoration: none; border: 0; border-radius: var(--radius-small); cursor: pointer; background: transparent; color: var(--ink); font-size: 0.86rem; }
 .menuPanel :is(a, button):hover { background: var(--tint); }
 .menuPanel .dangerText { color: var(--error); }
@@ -70,6 +71,10 @@
 @media (max-width: 1080px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 620px) {
   .cards { gap: 0.65rem; }
+  .cardFoot { position: relative; }
+  .menu { position: static; }
+  .menuPanel { inset-inline: 0; width: auto; top: auto; }
+  .menuPanel :is(a, button) { overflow-wrap: anywhere; }
   .cardBody { padding-inline: 0.55rem; }
   .cardFoot { align-items: flex-start; flex-wrap: wrap; }
   .cardText { flex: 1 1 min-content; }

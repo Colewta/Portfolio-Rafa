@@ -13,7 +13,7 @@ export function authRouter(prisma: PrismaClient, config: AuthConfig, frontendOri
   const router = Router();
   const origins = new Set(frontendOrigins);
   const trustedOrigin = requireTrustedOrigin(origins);
-  const adminOnly = requireAdmin(prisma, config.session);
+  const adminOnly = requireAdmin(prisma, config.session, false);
   const limits = loginLimiters(config.rateLimit);
   const auth = authControllers(prisma, config.session);
 

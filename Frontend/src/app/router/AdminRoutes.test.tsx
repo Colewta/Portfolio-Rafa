@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { adminCacheKey, createAppQueryClient } from '../providers/queryClient'
 import type { Admin } from '../../features/auth/auth.api'
+import { emptyProfile, emptySite } from '../../features/institutional/institutional.test-fixture'
 import { sessionKey } from '../../features/auth/useAdminSession'
 import AdminRoutes from './AdminRoutes'
 import { AppRoutes } from './AppRoutes'
@@ -50,10 +51,17 @@ function mockAuth(initialSession: Admin | null = null) {
     current = null
     return success(null)
   }
+  let checkSession = () => current ? success(current) : problem(401, 'AUTHENTICATION_REQUIRED')
   const fetchMock = vi.fn(async (url: string) => {
-    if (url.endsWith('/me')) return current ? success(current) : problem(401, 'AUTHENTICATION_REQUIRED')
+    if (url.endsWith('/me')) return checkSession()
     if (url.endsWith('/login')) return loginHandler()
     if (url.endsWith('/logout') || url.endsWith('/logout-all')) return logoutHandler()
+    if (url.startsWith('/api/v1/admin/projects?')) {
+      return Response.json({ data: [], pagination: { page: 1, limit: 1, total: 0, totalPages: 0 } })
+    }
+    if (url.endsWith('/admin/profile')) return success(emptyProfile)
+    if (url.endsWith('/admin/site')) return success(emptySite)
+    if (['/categories', '/services', '/social-links'].some((path) => url === '/api/v1/admin' + path)) return success([])
     throw new Error('Requisição inesperada no teste')
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -61,6 +69,7 @@ function mockAuth(initialSession: Admin | null = null) {
   return {
     fetchMock,
     setSession(value: Admin | null) { current = value },
+    onSession(handler: typeof checkSession) { checkSession = handler },
     onLogin(handler: typeof loginHandler) { loginHandler = handler },
     onLogout(handler: typeof logoutHandler) { logoutHandler = handler },
     count(endpoint: string) { return fetchMock.mock.calls.filter(([url]) => url.endsWith(endpoint)).length },
@@ -243,6 +252,18 @@ describe('rotas administrativas', () => {
     await user.click(screen.getByRole('button', { name: 'Sair' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('O servidor está indisponível')
     expect(screen.getByRole('heading', { name: 'Olá, Rafaela Teste.' })).toBeInTheDocument()
+    expect(client.getQueryData(privateKey)).toBe('privado')
+  })
+
+  it('preserva o painel e seus dados após falha temporária de revalidação', async () => {
+    const api = mockAuth(admin)
+    const { client } = renderPanel('/admin')
+    await screen.findByRole('heading', { name: 'Olá, Rafaela Teste.' })
+    client.setQueryData(privateKey, 'privado')
+    api.onSession(() => problem(503, 'SERVICE_UNAVAILABLE'))
+    await act(() => client.invalidateQueries({ queryKey: sessionKey }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('O servidor está indisponível')
+    expect(screen.getByRole('heading', { name: 'Olá, Rafaela Teste.' })).toBeVisible()
     expect(client.getQueryData(privateKey)).toBe('privado')
   })
 

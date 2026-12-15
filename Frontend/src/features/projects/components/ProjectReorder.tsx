@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useBeforeUnload, useBlocker } from 'react-router'
 import { isCancelledError } from '@tanstack/react-query'
 import { Alert } from '../../../Components/admin/Alert'
 import { Modal } from '../../../Components/admin/Modal'
@@ -18,8 +19,28 @@ export function ProjectReorder({ projects, mutation, onClose, onSuccess }: {
 }) {
   const [values, setValues] = useState(() => projects.map((project) => String(project.sortOrder)))
   const [error, setError] = useState<string>()
+  const [confirmClose, setConfirmClose] = useState(false)
+  const keepButton = useRef<HTMLButtonElement>(null)
   const submitting = useRef(false)
   const changed = projects.some((project, index) => values[index] !== String(project.sortOrder))
+
+  const shouldProtect = changed || mutation.pending
+  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
+    shouldProtect && nextLocation.pathname !== '/admin/login' &&
+      (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search))
+  const confirming = confirmClose || blocker.state === 'blocked'
+  useBeforeUnload(useCallback((event) => {
+    if (shouldProtect) event.preventDefault()
+  }, [shouldProtect]))
+
+  useEffect(() => {
+    if (confirming) keepButton.current?.focus()
+  }, [confirming])
+
+  function continueEditing() {
+    setConfirmClose(false)
+    blocker.reset?.()
+  }
 
   async function save() {
     if (submitting.current) return
@@ -49,7 +70,27 @@ export function ProjectReorder({ projects, mutation, onClose, onSuccess }: {
   }
 
   function dismiss() {
-    if (!submitting.current) onClose()
+    if (submitting.current) return
+    if (confirming) continueEditing()
+    else if (changed) setConfirmClose(true)
+    else onClose()
+  }
+
+  if (confirming) {
+    return (
+      <Modal title="Descartar a reordenação?" open onClose={continueEditing}>
+        <p className={actions.dialogText}>{mutation.pending
+          ? 'Aguarde a conclusão do salvamento.' : 'As prioridades editadas serão descartadas.'}</p>
+        <div className={actions.dialogActions}>
+          <button ref={keepButton} type="button" className={base.button + ' ' + base.secondary}
+            onClick={continueEditing}>Continuar editando</button>
+          <button type="button" className={base.button} disabled={mutation.pending} onClick={() => {
+            if (blocker.state === 'blocked') blocker.proceed()
+            else onClose()
+          }}>Descartar prioridades</button>
+        </div>
+      </Modal>
+    )
   }
 
   return (

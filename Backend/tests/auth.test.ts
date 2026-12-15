@@ -248,19 +248,37 @@ describe("Autenticação e revogação", () => {
     await api.get(base + "/me").set("Cookie", cookie).expect(401);
   });
 
-  it("agrega escritas de atividade e preserva o prazo absoluto", async () => {
+  it("agrega escritas de atividade administrativa e preserva o prazo absoluto", async () => {
     const cookie = cookiePair(await signIn().expect(200));
     const where = { tokenHash: tokenHash(cookie) };
     const original = await fixture.prisma.session.findUniqueOrThrow({ where });
-    await api.get(base + "/me").set("Cookie", cookie).expect(200);
+    await api.get("/api/v1/admin/categories").set("Cookie", cookie).expect(200);
     expect(await fixture.prisma.session.findUniqueOrThrow({ where })).toEqual(original);
 
     const lastActivityAt = new Date(Date.now() - 45_000);
     await fixture.prisma.session.update({ where, data: { lastActivityAt } });
-    await api.get(base + "/me").set("Cookie", cookie).expect(200);
+    await api.get("/api/v1/admin/categories").set("Cookie", cookie).expect(200);
     const touched = await fixture.prisma.session.findUniqueOrThrow({ where });
     expect(touched.lastActivityAt.getTime()).toBeGreaterThan(lastActivityAt.getTime());
     expect(touched.expiresAt).toEqual(original.expiresAt);
+  });
+
+  it("valida consultas passivas sem deslocar o prazo de inatividade", async () => {
+    const client = makeClient({ SESSION_IDLE_TIMEOUT_MINUTES: "1" });
+    const cookie = cookiePair(await signIn(client).expect(200));
+    const where = { tokenHash: tokenHash(cookie) };
+    const lastActivityAt = new Date(Date.now() - 45_000);
+    const original = await fixture.prisma.session.update({ where, data: { lastActivityAt } });
+    for (let check = 0; check < 3; check++) {
+      await client.get(base + "/me").set("Cookie", cookie).expect(200);
+    }
+    expect(await fixture.prisma.session.findUniqueOrThrow({ where })).toEqual(original);
+    await fixture.prisma.session.update({
+      where,
+      data: { lastActivityAt: new Date(lastActivityAt.getTime() - 20_000) },
+    });
+    await client.get(base + "/me").set("Cookie", cookie).expect(401);
+    await client.get("/api/v1/admin/categories").set("Cookie", cookie).expect(401);
   });
 
   it("bloqueia sessões existentes quando a conta é desativada", async () => {

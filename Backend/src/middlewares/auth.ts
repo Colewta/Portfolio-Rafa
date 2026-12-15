@@ -17,10 +17,10 @@ export function sessionCookieOptions(config: AuthConfig["session"]): CookieOptio
   return { httpOnly: true, secure: config.secure, sameSite: "strict", path: "/api/v1" };
 }
 
-export function requireAdmin(prisma: PrismaClient, config: AuthConfig["session"]): AdminHandler {
+export function requireAdmin(prisma: PrismaClient, config: AuthConfig["session"], trackActivity = true): AdminHandler {
   return async (request, response, next) => {
     const token = readSessionCookie(request.headers.cookie, config.cookieName);
-    const admin = token ? await authenticateSession(prisma, token, config) : null;
+    const admin = token ? await authenticateSession(prisma, token, config, trackActivity) : null;
 
     if (!admin) {
       throw new AppError(401, "AUTHENTICATION_REQUIRED", "Autenticação administrativa necessária.");

@@ -29,6 +29,8 @@ Portfólio profissional da Rafaela para projetos de arquitetura, urbanismo e int
 - Prepare os arquivos antes de registrar o lote no SQLite e compense falhas. Retire a autorização de leitura antes da exclusão física, preserve as pendências de limpeza e use manutenção com dry-run por padrão e proteção de uploads ativos. Preserve as migrations e o índice parcial de capa.
 - Mantenha o perfil profissional separado de `AdminUser`. Exponha contatos apenas quando cadastrados para publicação e preserve a filtragem de serviços e links ocultos.
 - Preserve os singletons do perfil e das configurações do site por chave fixa e `CHECK` na migration. Use texto simples para conteúdo institucional, sem HTML executável, JavaScript ou CSS. Mantenha a direção artística no frontend e use apenas dados neutros ou explicitamente fornecidos.
+- Trate a verificação em `GET /api/v1/auth/me` como passiva. A API verifica conta, revogação e ambos os prazos antes de autorizar. Renove a atividade de forma agregada nas operações administrativas.
+- Resolva ou mitigue com evidência o GHSA-7589-6fvf-x4pw antes do deploy. A árvore validada contém `prisma@7.10.1`, `@prisma/config@7.10.1` e `effect@3.20.0`. Preserve migrations, integridade e testes ao atualizar.
 - Após alterações relevantes no backend, execute `npm run typecheck`, `npm run lint`, `npm test` e `npm run build` a partir de `Backend/`.
 
 
@@ -56,3 +58,9 @@ Portfólio profissional da Rafaela para projetos de arquitetura, urbanismo e int
 - Compartilhe a consulta administrativa de categorias com os formulários e filtros de projetos. Atualize as consultas dependentes quando os dados das categorias mudarem.
 - Persista a ordem de categorias pelo endpoint transacional. Confirme a sequência retornada pela API e use o slug para o desempate de prioridades.
 - Abra os projetos associados pela listagem administrativa existente com o filtro `category` pelo slug atual.
+
+- Disponibilize conteúdo institucional salvo pela API pública conforme os contratos existentes. Trate serviços e links como públicos somente quando estiverem visíveis.
+- Use exclusivamente os contatos profissionais cadastrados para publicação. Mantenha e-mail, nome e demais dados da conta administrativa separados dos dados profissionais públicos.
+- Use salvamento explícito e PATCH parcial nos singletons e coleções. Proteja rascunhos locais de refetch e navegação, confira a ordem após escrever e respeite a revisão de sessão nas sincronizações de cache.
+- Renderize conteúdo institucional como texto seguro. O painel oferece formulários e prévias editoriais. A identidade visual e a composição das páginas pertencem ao frontend público.
+- Use metadados paginados nos indicadores e diferencie ausência de dados de falha de consulta. Reutilize as chaves existentes e derive o checklist dos conteúdos.

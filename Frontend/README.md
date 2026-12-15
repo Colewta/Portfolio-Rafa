@@ -25,7 +25,7 @@ Copie `Frontend/.env.example` para `Frontend/.env.local` se precisar alterar os 
 | Variável | Padrão | Finalidade |
 | --- | --- | --- |
 | `VITE_API_BASE_URL` | `/api/v1` | Base pública da API. Aceita caminho na origem do frontend ou URL HTTP(S). |
-| `API_PROXY_TARGET` | `http://localhost:3000` | Destino de desenvolvimento do proxy do Vite. Disponível apenas no processo do Vite. |
+| `API_PROXY_TARGET` | `http://localhost:3000` | Destino do proxy do Vite em dev e preview. Disponível apenas no processo do Vite. |
 
 O Vite escuta em `localhost:5173` com porta fixa. O proxy encaminha `/api`, inclusive caminhos relativos de variantes de mídia, e preserva o `Origin` enviado pelo navegador. Use `FRONTEND_ORIGIN=http://localhost:5173` no backend ao configurar a origem explicitamente. O backend compara a origem completa nas escritas administrativas. Variáveis `VITE_` fazem parte do bundle público. [Proxy do Vite](https://vite.dev/config/server-options.html#server-proxy)
 
@@ -39,6 +39,11 @@ A configuração de hospedagem sugerida serve a SPA e encaminha `/api` na mesma 
 | `src/app/providers/` | Configuração do QueryClient e remoção de dados privados. |
 | `src/services/api/` | Cliente `fetch`, base da API, envelopes de erro, rede e protocolo. |
 | `src/features/auth/` | Contrato e validação da sessão, ações de autenticação e mensagens. |
+| `src/features/dashboard/` | Consultas paginadas dedicadas à visão geral. |
+| `src/features/projects/` | Biblioteca, formulários, ações e validação de projetos. |
+| `src/features/categories/` | Cadastro, contagens, exclusão e ordem de categorias. |
+| `src/features/media/` | Galeria, visualizador, fila multipart e variantes. |
+| `src/features/institutional/` | Perfil, textos do site, serviços, redes sociais e prévias. |
 | `src/Components/admin/` | Marca provisória, avisos, estados e diálogo reutilizáveis. |
 | `src/layouts/AdminLayout/` | Estrutura do painel, navegação, menu da conta e ações de sessão. |
 | `src/pages/` | Home pública, página pública de erro, login e visão geral administrativa. |
@@ -69,14 +74,33 @@ A interface diferencia verificação inicial, sessão ativa, ausência de sessã
 | --- | --- |
 | `/` | Home pública provisória com acesso ao login administrativo. |
 | `/admin/login` | Formulário de login. Uma sessão válida encaminha para o painel ou para o destino administrativo validado. |
-| `/admin` | Visão geral protegida, navegação e gerenciamento de sessão. |
+| `/admin` | Visão geral com indicadores reais, publicações recentes, checklist e atalhos. |
 | `/admin/projects` | Biblioteca protegida, com galeria, tabela, filtros e paginação. |
 | `/admin/projects/new` | Cadastro de rascunho. |
 | `/admin/projects/:id` | Edição e gerenciamento por ID interno. |
 | `/admin/projects/:id/images` | Galeria protegida, upload e gerenciamento de imagens. |
 | `/admin/categories` | Categorias, contagens, cadastro, edição, exclusão e ordem manual. |
+| `/admin/profile` | Identificação, apresentação, contatos públicos e disponibilidade profissional. |
+| `/admin/site` | Textos institucionais, abertura, seções, contato, rodapé e SEO. |
+| `/admin/services` | Cadastro, edição, visibilidade, exclusão e ordem de serviços. |
+| `/admin/social-links` | Cadastro, edição, visibilidade, exclusão e ordem de links profissionais. |
 
 URLs inexistentes têm uma página de erro no respectivo ambiente. A interface pública definitiva e a configuração de produção ficam para etapas posteriores.
+
+## Visão geral administrativa
+
+A rota `/admin` reúne a distribuição de projetos, as últimas cinco publicações, atalhos e a preparação do conteúdo. O módulo é carregado ao abrir a rota.
+
+| Informação | Origem |
+| --- | --- |
+| Total, publicados, rascunhos e arquivados | `pagination.total` de `GET /api/v1/admin/projects`, com filtros de status e páginas de um a cinco registros. |
+| Últimas publicações | A mesma consulta de publicados, com `sort=newest`. O backend ordena pela data de publicação. A data de atualização é exibida separadamente. |
+| Destaques publicados | `pagination.total` com `status=PUBLISHED&featured=true`. A seção de preparação verifica as capas dos primeiros cinco pela ordem manual. |
+| Conteúdo institucional | Consultas administrativas compartilhadas de categorias, perfil, site, serviços e redes sociais. Os dois últimos indicadores contam apenas registros visíveis. |
+
+O checklist deriva o estado dos dados, com atalhos para nome profissional, apresentação, categoria, publicação, destaque e capa, contato público, título e subtítulo da Home e título e descrição de SEO. Serviços e links são opcionais. A seção descreve o preenchimento editorial. A preparação de produção tem verificações próprias.
+
+O dashboard reaproveita as invalidações de projetos, mídia, categorias e conteúdo institucional. As listas reutilizam a família `['admin', 'projects', 'list']`, recebem `AbortSignal` e conservam os filtros na chave. As contagens por status vêm de consultas independentes e podem refletir instantes diferentes durante uma escrita concorrente. Erros de leitura aparecem como indisponibilidade. A página é revalidada pelos mecanismos de foco e reconexão do QueryClient.
 
 ## Gerenciamento de projetos
 
@@ -172,6 +196,29 @@ As consultas privadas de categorias usam a família `['admin', 'categories']`. A
 
 Os testes da Etapa 7.4 cobrem os formulários, a navegação filtrada, a ordenação, a regra de exclusão, conflitos e expiração da sessão. A integração de navegador usa conta fictícia e SQLite temporário.
 
+## Conteúdo institucional
+
+O grupo **Conteúdo institucional** no painel organiza as quatro rotas da Etapa 7.5. O módulo `src/features/institutional/` reúne os schemas Zod, formulários React Hook Form, prévias textuais, transporte, consultas TanStack Query, mutações e proteção de alterações pendentes. As telas reaproveitam os cabeçalhos, controles, caixas de diálogo, avisos e tokens visuais administrativos.
+
+| Caminho sob `/api/v1/admin` | Métodos e uso |
+| --- | --- |
+| `/profile` e `/site` | GET carrega cada singleton. PATCH grava apenas os campos editáveis alterados e cria o registro quando necessário. |
+| `/services` e `/social-links` | GET lista por prioridade e ID. POST cadastra um registro. |
+| `/services/:id` e `/social-links/:id` | GET carrega o detalhe. PATCH atualiza os campos alterados. DELETE exclui com confirmação e resposta 204. |
+| `/services/reorder` e `/social-links/reorder` | PATCH transacional com até 100 pares de ID e prioridade. |
+
+Perfil e site começam editáveis mesmo sem registros inicializados. Campos opcionais limpos são enviados como `null`. O salvamento é explícito, e o formulário conserva o rascunho durante refetch e troca de seção. A navegação, o recarregamento e o fechamento do navegador protegem alterações pendentes. Contatos públicos são preenchidos separadamente dos dados da conta administrativa.
+
+Conteúdo institucional salvo fica disponível imediatamente na API pública conforme as regras existentes. Serviços e links começam ocultos e só integram `GET /api/v1/site` e `GET /api/v1/home` enquanto visíveis. Os links aceitam plataformas sugeridas ou identificadores personalizados válidos e exigem URL HTTPS sem credenciais. A verificação de URL é local e sintática.
+
+As prévias exibem texto simples. O SEO usa o título cadastrado ou, em sequência, o nome do site e o nome do perfil. A descrição usa a meta description ou a descrição institucional. As faixas de 50–60 e 150–160 caracteres são referências editoriais, e a API admite 180 e 500, respectivamente. A prévia indica que o domínio ainda não foi configurado. Os mecanismos de busca podem escolher outros trechos. O painel gerencia dados e textos. A identidade visual pertence ao frontend público.
+
+A ordenação permite arrastar ou usar as setas. O painel relê IDs e prioridades antes de enviar o lote, confirma a sequência pela API depois do PATCH e oferece restaurar a ordem do servidor em caso de divergência. Mudanças simultâneas ainda podem ocorrer entre a releitura e o envio, pois o contrato não inclui uma precondição de versão.
+
+As chaves privadas usam `['admin', 'institutional', ...]`. Escritas confirmadas sincronizam os dados administrativos afetados e invalidam as chaves públicas pertinentes de perfil, site e Home. O tratamento central de 401 limpa os dados privados. A revisão de sessão invalida respostas que chegam após logout ou troca de conta. Uma nova tentativa de escrita exige ação explícita.
+
+Os testes cobrem navegação protegida, carregamento, validação, PATCH parcial, prévias, exclusão, visibilidade, ordem e conflitos. A integração de navegador utiliza Chrome, proxy do Vite, backend real, conta fictícia e SQLite temporário.
+
 ## Scripts e verificações
 
 Execute os scripts a partir de `Frontend/`.
@@ -184,6 +231,38 @@ Execute os scripts a partir de `Frontend/`.
 | `npm test` | Executa a suíte com mocks controlados de `fetch`. |
 | `npm run test:watch` | Executa a suíte em modo de observação. |
 | `npm run build` | Verifica os tipos e gera `dist/`. |
-| `npm run preview` | Visualiza o bundle produzido, para conferir os arquivos estáticos. |
+| `npm run preview` | Serve o bundle compilado localmente com proxy para a API. |
 
-Os testes cobrem autenticação, projetos e galeria, incluindo validação preliminar, lotes multipart, progresso, cancelamento, sessão durante upload, edição de metadados, reordenação e capa. Para testes manuais com a API real, use conta fictícia em SQLite temporário com as migrations do projeto. A validação da Etapa 7.1 usou o Chrome em desktop e mobile, o proxy do Vite e o backend local em loopback.
+
+## Verificar a aplicação compilada
+
+Use o mesmo Node das instruções de desenvolvimento e execute a partir da raiz.
+
+```powershell
+npm --prefix Frontend run build
+npm --prefix Frontend run preview
+```
+
+O build gera `Frontend/dist/`. O preview serve esses arquivos em `http://localhost:4173` para conferência local. Para a integração, inicie o backend em outro terminal com `FRONTEND_ORIGIN=http://localhost:4173`, banco e armazenamento de teste. O proxy local encaminha `/api` para `API_PROXY_TARGET` e preserva o cabeçalho `Origin`. Mantenha `VITE_API_BASE_URL=/api/v1` no momento do build e acesse [a tela de login do preview](http://localhost:4173/admin/login). Use o mesmo host em todas as URLs. O proxy facilita o uso local de cookies, CORS e CSRF. Hospedagem de produção exige servidor e proxy HTTPS próprios.
+
+## Revisão do painel
+
+A sessão é checada passivamente e o backend verifica os prazos também nas operações privadas. Uma falha transitória ao checar uma sessão já confirmada mantém o painel e as edições montadas. Uma revalidação motivada por 401 bloqueia o painel e limpa a revisão anterior. Encerrar a sessão só é apresentado como sucesso depois da confirmação do backend.
+
+Os testes cobrem autenticação, navegação protegida, dashboard e cache, listagens e edição de projetos, upload e galerias, categorias, perfil, configuração do site, serviços e redes sociais. Use contas fictícias com as migrations reais e armazenamento temporário na integração.
+
+As reordenações em projetos, categorias, galerias, serviços e links usam o contrato transacional existente. Quando a lista muda durante a edição, a comparação com o servidor ajuda a detectar conflitos. Entre a conferência e a escrita ainda pode prevalecer a última operação aceita. As restrições de exclusão, transições, chaves estrangeiras, singletons e unicidade da capa continuam aplicadas no backend.
+
+### Resultado da validação
+
+A revisão executou o frontend compilado em conjunto com o backend compilado no Chrome, usando conta fictícia, SQLite migrado e armazenamento temporário. As onze rotas administrativas foram revisadas visualmente. A verificação responsiva cobriu larguras de 1920, 1366, 1280, 768, 390 e 320 px, incluindo menus abertos nas duas larguras menores, visualizador técnico e fila. O ajuste de menu mantém as ações dentro da largura do cartão no celular e permite abrir acima do controle quando falta altura.
+
+O fluxo usou 20 imagens fictícias, com dimensões de até 4000 px e 60 variantes confirmadas no disco. A fila enviou cinco lotes, liberou os endereços de prévia após envio ou descarte e solicitou conferência após um upload cancelado. Foram confirmados no SQLite a ordem, a capa única, os dados institucionais e o estado dos projetos. Depois do logout, o cache privado foi inspecionado no mesmo painel. A API rejeitou as novas leituras autenticadas até um novo login.
+
+A revisão de acessibilidade usou a WCAG 2.2 AA como referência. Foram conferidos Escape, retorno de foco, rótulos e erros, estados textuais, setas de ordenação e preferência de movimento reduzido. As combinações verificadas incluíram texto secundário sobre superfície em 6,56:1 e contorno de campo em 3,30:1. A revisão é direcionada. [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
+
+O JavaScript principal ficou em 317,43 kB e 100,70 kB com gzip. Os trechos do dashboard e da galeria ficaram em 3,39 kB e 14,38 kB com gzip. A navegação inicial da Home pública compilada não solicitou os módulos administrativos nem a consulta de sessão.
+
+Em Windows, typecheck, lint e build passaram no frontend e no backend. As suítes tiveram 135 testes de frontend e 219 de backend. No Ubuntu via WSL, os builds e as mesmas suítes passaram com o Node 22.22.1, dependências do lockfile, geração do Prisma e módulos nativos. O fluxo visual foi validado no Chrome no Windows.
+
+A preparação para publicação exige resolver ou mitigar com evidência a dependência transitiva do Effect, validar TLS e origens definitivas, testar backup e restauração e verificar o armazenamento persistente e seus limites. O recorte da revisão e a auditoria da dependência estão no [README da API](../Backend/README.md).

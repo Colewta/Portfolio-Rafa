@@ -38,12 +38,12 @@ describe('fila de upload', () => {
     fireEvent.drop(drop, { dataTransfer: { files } })
     expect(await screen.findByText('texto.pdf')).toBeVisible()
     expect(screen.getByText('Selecione arquivos JPEG, PNG ou WebP estáticos.')).toBeVisible()
-    expect(transport.make).toHaveBeenCalledTimes(2)
+    await waitFor(() => expect(transport.make).toHaveBeenCalledTimes(2))
     expect(transport.requests).toHaveLength(0)
     await user.click(screen.getByRole('button', { name: 'Remover da fila uma.png' }))
-    expect(transport.revoke).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(transport.revoke).toHaveBeenCalledTimes(1))
     await user.click(screen.getByRole('button', { name: 'Limpar fila' }))
-    expect(transport.revoke).toHaveBeenCalledTimes(2)
+    await waitFor(() => expect(transport.revoke).toHaveBeenCalledTimes(2))
   })
 
   it('exige texto alternativo e protege a fila contra navegação acidental', async () => {

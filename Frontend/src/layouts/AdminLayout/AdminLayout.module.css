@@ -141,3 +141,5 @@
   .menuToggle { display: inline-flex; }
   .header { min-height: 4.25rem; }
 }
+
+.navGroup { color: var(--muted); padding: 0.7rem 0.75rem 0.2rem; font-size: 0.75rem; font-weight: 640; }

@@ -28,7 +28,7 @@ export async function createSession(prisma: SessionStore, adminUserId: string, c
   return { token, expiresAt };
 }
 
-export async function authenticateSession(prisma: SessionStore, token: string, config: SessionConfig) {
+export async function authenticateSession(prisma: SessionStore, token: string, config: SessionConfig, trackActivity: boolean) {
   const now = new Date();
   const active = {
     tokenHash: hashToken(token),
@@ -42,7 +42,7 @@ export async function authenticateSession(prisma: SessionStore, token: string, c
     adminUser: { select: adminIdentityFields },
   } as const;
   const session = await prisma.session.findUnique({ where: active, select });
-  if (!session) return null;
+  if (!session || !trackActivity) return session?.adminUser ?? null;
 
   const updateBefore = new Date(now.getTime() - config.activityIntervalMs);
   if (session.lastActivityAt <= updateBefore) {

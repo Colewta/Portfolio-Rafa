@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { mockProjects, problem, published, renderProjects, sample } from './projects.test-fixture'
 
@@ -118,6 +118,26 @@ describe('listagem administrativa', () => {
     expect(await screen.findByRole('heading', { name: published.title })).toBeVisible()
   })
 
+  it('pede confirmação antes de descartar prioridades ao fechar ou sair da página', async () => {
+    const api = mockProjects()
+    const { user, router } = renderProjects()
+    await user.click(await screen.findByRole('button', { name: 'Editar ordem manual' }))
+    const name = 'Prioridade de ' + sample.title
+    const field = screen.getByRole('textbox', { name })
+    await user.clear(field)
+    await user.type(field, '5')
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+    await screen.findByRole('dialog', { name: 'Descartar a reordenação?' })
+    expect(screen.getByRole('button', { name: 'Continuar editando' })).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Continuar editando' }))
+    expect(screen.getByRole('textbox', { name })).toHaveValue('5')
+    await act(() => router.navigate('/admin/categories'))
+    await screen.findByRole('dialog', { name: 'Descartar a reordenação?' })
+    await user.click(screen.getByRole('button', { name: 'Descartar prioridades' }))
+    await screen.findByRole('heading', { name: 'Categorias' })
+    expect(api.requests('PATCH', '/admin/projects/reorder')).toHaveLength(0)
+  })
+
   it('mantém o diálogo e as prioridades em caso de conflito de reordenação', async () => {
     const api = mockProjects()
     api.onRequest((url) => url.pathname.endsWith('/reorder') ? problem(409, 'CONCURRENT_CONTENT_CHANGE') : undefined)
@@ -129,6 +149,8 @@ describe('listagem administrativa', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('mudou em outra operação')
     expect(field).toHaveValue('42')
     await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+    await screen.findByRole('dialog', { name: 'Descartar a reordenação?' })
+    await user.click(screen.getByRole('button', { name: 'Descartar prioridades' }))
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 })

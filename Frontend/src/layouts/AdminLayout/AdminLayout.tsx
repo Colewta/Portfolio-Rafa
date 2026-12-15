@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { ArrowUpRight, ChevronDown, FolderOpen, Grid2X2, Layers, LogOut, Menu, ShieldCheck, X } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { institutionalNavigation } from '../../app/router/institutionalNavigation'
 import { Alert } from '../../Components/admin/Alert'
 import { Brand } from '../../Components/admin/Brand'
 import { Modal } from '../../Components/admin/Modal'
@@ -21,6 +22,12 @@ function Navigation({ close }: { close?: () => void }) {
       <NavLink className={styles.navLink} to="/admin/categories" end onClick={close}>
         <Layers size={18} aria-hidden="true" /> Categorias
       </NavLink>
+      <span className={styles.navGroup}>Conteúdo institucional</span>
+      {institutionalNavigation.map(({ path, label, icon: Icon }) => (
+        <NavLink className={styles.navLink} to={path} end onClick={close} key={path}>
+          <Icon size={18} aria-hidden="true" /> {label}
+        </NavLink>
+      ))}
       <Link className={styles.navLink} to="/" onClick={close}>
         <ArrowUpRight size={18} aria-hidden="true" /> Portfólio público
       </Link>
@@ -28,9 +35,10 @@ function Navigation({ close }: { close?: () => void }) {
   )
 }
 
-export function AdminLayout({ admin, pending, onLogout }: {
+export function AdminLayout({ admin, pending, onLogout, sessionWarning }: {
   admin: Admin
   pending: boolean
+  sessionWarning?: string
   onLogout: (scope: 'current' | 'all') => Promise<void>
 }) {
   const [drawer, setDrawer] = useState(false)
@@ -42,6 +50,12 @@ export function AdminLayout({ admin, pending, onLogout }: {
   const main = useRef<HTMLElement>(null)
   const menuId = useId()
   const { pathname } = useLocation()
+  const normalizedPath = pathname.toLowerCase().replace(/\/$/, '')
+  const institutionalSection = institutionalNavigation.find(({ path }) => path === normalizedPath)
+  const pageLabel = institutionalSection?.label ??
+    (normalizedPath === '/admin' ? 'Visão geral' :
+      normalizedPath === '/admin/categories' ? 'Categorias' :
+        /^\/admin\/projects(?:\/|$)/i.test(pathname) ? 'Projetos' : 'Painel administrativo')
   const initials = admin.name.trim().split(/\s+/).slice(0, 2)
     .map((name) => Array.from(name)[0]?.toLocaleUpperCase('pt-BR')).join('')
 
@@ -120,9 +134,7 @@ export function AdminLayout({ admin, pending, onLogout }: {
             >
               <Menu size={22} aria-hidden="true" />
             </button>
-            <span className={styles.headerLabel}>{pathname.toLowerCase().replace(/\/$/, '') === '/admin'
-              ? 'Visão geral'
-              : /^\/admin\/projects(?:\/|$)/i.test(pathname) ? 'Projetos' : /^\/admin\/categories\/?$/i.test(pathname) ? 'Categorias' : 'Painel administrativo'}</span>
+            <span className={styles.headerLabel}>{pageLabel}</span>
           </div>
           <div className={styles.account} ref={account} onBlur={(event) => {
             if (!event.currentTarget.contains(event.relatedTarget)) setAccountOpen(false)
@@ -155,6 +167,7 @@ export function AdminLayout({ admin, pending, onLogout }: {
           </div>
         </header>
         <main ref={main} id="admin-main" className={styles.main} tabIndex={-1}>
+          {sessionWarning && <Alert>{sessionWarning}</Alert>}
           {logoutError && !confirm && <Alert>{logoutError}</Alert>}
           <Outlet />
         </main>
